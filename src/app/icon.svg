@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="#dfc39d" stroke-width="2.5">
+  <!-- BrandMark without its inner arch and threshold, which blur at 16px -->
+  <rect width="32" height="32" rx="7" fill="#090807" stroke="none"/>
+  <path d="M7 26.5V14.5a9 9 0 0 1 18 0v12" stroke-linecap="square"/>
+  <path d="M12 14.5l4 9 4-9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
