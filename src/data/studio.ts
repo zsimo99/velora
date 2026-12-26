@@ -9,6 +9,7 @@ export interface ServiceItem {
   id: string;
   index: string;
   title: string;
+  emphasis: string;
   tagline: string;
   description: string;
   deliverables: string[];
@@ -18,15 +19,24 @@ export interface ServiceItem {
   icon: "compass" | "layers" | "sparkles";
 }
 
+export interface MaterialSwatch {
+  name: string;
+  tone: string;
+}
+
 export interface ProjectItem {
   id: string;
   index: string;
   title: string;
+  titlePrefix: string;
+  titleEmphasis: string;
   location: string;
+  coordinates: string;
   category: string;
   year: string;
   area: string;
   materials: string[];
+  swatches: MaterialSwatch[];
   summary: string;
   architectNote: string;
   image: string;
@@ -41,56 +51,61 @@ export interface ProcessPhase {
   description: string;
   deliverables: string[];
   duration: string;
+  weekRange: string;
   tone: string;
   image: string;
   imageAlt: string;
 }
 
 export const NAV_SECTIONS = [
-  { id: "hero", label: "Home", index: "01" },
-  { id: "about", label: "About", index: "02" },
-  { id: "services", label: "Services", index: "03" },
-  { id: "projects", label: "Projects", index: "04" },
+  { id: "hero", label: "Sanctuary", index: "01" },
+  { id: "about", label: "Philosophy", index: "02" },
+  { id: "services", label: "Atelier", index: "03" },
+  { id: "projects", label: "Works", index: "04" },
   { id: "process", label: "Process", index: "05" },
-  { id: "contact", label: "Contact", index: "06" },
+  { id: "contact", label: "Inquire", index: "06" },
 ] as const;
 
 export const HERO_STATS: StudioStat[] = [
-  { value: "100+", numericValue: 100, suffix: "+", label: "Projects" },
-  { value: "50+", numericValue: 50, suffix: "+", label: "Happy Clients" },
-  { value: "10+", numericValue: 10, suffix: "+", label: "Years Experience" },
+  { value: "108", numericValue: 108, suffix: "", label: "Private Sanctuaries" },
+  { value: "03", numericValue: 3, suffix: "", label: "Global Ateliers" },
+  { value: "14", numericValue: 14, suffix: "", label: "Design Distinctions" },
 ];
 
 export const SERVICES: ServiceItem[] = [
   {
     id: "interior-design",
     index: "01",
-    title: "Interior Design",
-    tagline: "From concept to final look, we bring your vision to life.",
+    title: "Architectural Interiors",
+    emphasis: "Turnkey Atmosphere",
+    tagline:
+      "Complete residential direction uniting raw natural stone, smoked walnut, sculptural furniture, and calibrated dusk light.",
     description:
-      "Holistic architectural interiors composed around natural stone, smoked timber, sculptural furniture, and warm indirect lighting that transforms how a room feels from dawn to dusk.",
+      "Holistic architectural interiors composed around tactile stone, fluted timber, bespoke furnishings, and indirect light choreography that transforms how every room breathes from dawn to twilight.",
     deliverables: [
-      "Material & Tactile Curation",
-      "Architectural Lighting Choreography",
-      "Custom Furniture & Art Direction",
+      "Tactile Material Curation",
+      "2700K Lighting Choreography",
+      "Bespoke Art & Object Direction",
     ],
     metric: "Full Turnkey Atelier",
     image: "/images/service-interior.jpg",
     imageAlt:
-      "Moody luxury living suite with fluted dark walnut paneling, warm concealed ceiling light, and sculptural cream armchair",
+      "Moody luxury living suite with fluted dark walnut paneling, warm concealed ceiling light, and sculptural cream bouclé armchair",
     icon: "compass",
   },
   {
     id: "space-planning",
     index: "02",
-    title: "Space Planning",
-    tagline: "Smart, functional layouts engineered for modern living.",
+    title: "Spatial Choreography",
+    emphasis: "Volume & Sightlines",
+    tagline:
+      "Precision architectural geometry engineered to unlock axial sightlines, acoustic stillness, and effortless flow.",
     description:
-      "Precision spatial choreography that unlocks sightlines, acoustic serenity, and effortless human movement — turning raw architectural volumes into intuitive living experiences.",
+      "We carve structural volumes before selecting finishes — calibrating ceiling sweeps, doorway thresholds, acoustic absorption, and solar grazing across the seasons.",
     deliverables: [
-      "Circulation & Sightline Mapping",
-      "Volume & Acoustic Proportions",
-      "3D Spatial & Daylight Studies",
+      "Axial Sightline Architecture",
+      "Acoustic & Volume Proportion",
+      "Seasonal Daylight Studies",
     ],
     metric: "Precision Geometry",
     image: "/images/service-planning.jpg",
@@ -101,16 +116,18 @@ export const SERVICES: ServiceItem[] = [
   {
     id: "custom-solutions",
     index: "03",
-    title: "Custom Solutions",
-    tagline: "Tailored architectural elements for residences, galleries, and suites.",
+    title: "Monolithic Joinery",
+    emphasis: "Stone, Bronze & Millwork",
+    tagline:
+      "One-of-a-kind cantilevered stone kitchens, shadow-gap walnut walls, and patinated bronze crafted with European artisans.",
     description:
-      "One-of-a-kind architectural joinery, monolithic stone kitchens, concealed smart-living systems, and patinated bronze detailing crafted with European master artisans.",
+      "Every monolith island, fluted wall panel, concealed smart-living system, and hand-patinated bronze reveal is detailed to millimeter tolerance with master workshops in Switzerland and Italy.",
     deliverables: [
-      "Monolithic Stone & Bronze Joinery",
-      "Integrated Concealed Technology",
-      "Bespoke Architectural Millwork",
+      "Cantilevered Stone Kitchens",
+      "Shadow-Gap Timber Millwork",
+      "Concealed Smart Architecture",
     ],
-    metric: "Artisan Craftsmanship",
+    metric: "European Master Craft",
     image: "/images/service-custom.jpg",
     imageAlt:
       "Cantilevered kitchen island carved from dark honed emperador marble and brushed antique bronze beside illuminated walnut millwork",
@@ -123,13 +140,27 @@ export const PROJECTS: ProjectItem[] = [
     id: "the-obsidian-residence",
     index: "01",
     title: "The Obsidian Residence",
+    titlePrefix: "The Obsidian",
+    titleEmphasis: "Residence",
     location: "Zurich, Switzerland",
+    coordinates: "47°22'N · 8°32'E",
     category: "Residential Architecture",
     year: "2025",
     area: "680 m²",
-    materials: ["Honed Basalt", "Blackened Steel", "Smoked Alpine Oak", "Brushed Bronze"],
+    materials: [
+      "Honed Basalt",
+      "Blackened Steel",
+      "Smoked Alpine Oak",
+      "Brushed Bronze",
+    ],
+    swatches: [
+      { name: "Honed Basalt", tone: "#2B2927" },
+      { name: "Blackened Steel", tone: "#181716" },
+      { name: "Alpine Oak", tone: "#5C4738" },
+      { name: "Brushed Bronze", tone: "#9E7B56" },
+    ],
     summary:
-      "Carved into a quiet hillside overlooking Lake Zurich, this sanctuary balances brutalist permanence with intimate twilight warmth through recessed bronze light slits and raw natural stone.",
+      "Carved into a quiet hillside overlooking Lake Zurich, balancing monolithic permanence with intimate twilight warmth through recessed bronze light slits and raw alpine stone.",
     architectNote:
       "We stripped away ornamental boundaries so the evening alpine horizon becomes the living room's primary luminous surface.",
     image: "/images/project-obsidian.jpg",
@@ -140,13 +171,27 @@ export const PROJECTS: ProjectItem[] = [
     id: "mediterranean-retreat",
     index: "02",
     title: "Mediterranean Retreat",
+    titlePrefix: "Mediterranean",
+    titleEmphasis: "Retreat",
     location: "Mallorca, Spain",
+    coordinates: "39°41'N · 2°39'E",
     category: "Coastal Villa",
     year: "2025",
     area: "540 m²",
-    materials: ["Marés Limestone", "Pale Smoked Oak", "Raw Belgian Linen", "Roman Travertine"],
+    materials: [
+      "Marés Limestone",
+      "Pale Smoked Oak",
+      "Raw Belgian Linen",
+      "Roman Travertine",
+    ],
+    swatches: [
+      { name: "Marés Limestone", tone: "#C8B8A2" },
+      { name: "Pale Oak", tone: "#9D856B" },
+      { name: "Belgian Linen", tone: "#DFD6C8" },
+      { name: "Travertine", tone: "#B7A690" },
+    ],
     summary:
-      "Sculptural monolithic limestone arches frame an uninterrupted horizon of sea and dusk sky, softening Mediterranean light into calm architectural geometry.",
+      "Sculptural monolithic limestone arches frame an uninterrupted horizon of sea and dusk sky, softening Mediterranean glare into serene, shadowed architectural geometry.",
     architectNote:
       "Every threshold curves gently to guide coastal air and warm twilight reflections deep into the stone pavilion.",
     image: "/images/project-mediterranean.jpg",
@@ -157,35 +202,63 @@ export const PROJECTS: ProjectItem[] = [
     id: "the-minimalist-villa",
     index: "03",
     title: "The Minimalist Villa",
+    titlePrefix: "The Minimalist",
+    titleEmphasis: "Villa",
     location: "Kyoto, Japan",
+    coordinates: "35°00'N · 135°46'E",
     category: "Contemporary Sanctuary",
     year: "2024",
     area: "410 m²",
-    materials: ["Charred Cedar", "Warm Microcement", "Honed Travertine", "Slender Black Steel"],
+    materials: [
+      "Charred Cedar",
+      "Warm Microcement",
+      "Honed Travertine",
+      "Slender Black Steel",
+    ],
+    swatches: [
+      { name: "Charred Cedar", tone: "#231E1B" },
+      { name: "Microcement", tone: "#8D847B" },
+      { name: "Travertine", tone: "#C9BDA9" },
+      { name: "Black Steel", tone: "#1A1918" },
+    ],
     summary:
-      "A meditative architectural study in stillness, reflection, and shadow. Water courtyards dissolve interior boundaries while low indirect lighting traces pure timber proportions.",
+      "A meditative architectural study in stillness, reflection, and shadow. Water courtyards dissolve interior boundaries while grazing cove light traces pure timber proportions.",
     architectNote:
       "Designed around silence and seasonal light — where negative space carries as much presence as carved stone.",
     image: "/images/project-minimalist.jpg",
     imageAlt:
-      "The Minimalist Villa in Kyoto featuring charred cedar walls, circular travertine table, and serene twilight water reflection courtyard",
+      "The Minimalist Villa in Kyoto featuring charred cedar walls, stone dining table, and serene twilight courtyard",
   },
   {
     id: "urban-penthouse",
     index: "04",
     title: "Urban Penthouse",
+    titlePrefix: "Urban",
+    titleEmphasis: "Penthouse",
     location: "New York, USA",
+    coordinates: "40°45'N · 73°58'W",
     category: "Sky Residence",
     year: "2026",
     area: "520 m²",
-    materials: ["Curved Smoked Oak", "Emperador Marble", "Champagne Leather", "Architectural Bronze"],
+    materials: [
+      "Curved Smoked Oak",
+      "Emperador Marble",
+      "Champagne Leather",
+      "Architectural Bronze",
+    ],
+    swatches: [
+      { name: "Smoked Oak", tone: "#4A3A2E" },
+      { name: "Emperador", tone: "#382C25" },
+      { name: "Champagne", tone: "#C9AD8C" },
+      { name: "Bronze", tone: "#8C6A47" },
+    ],
     summary:
-      "Suspended sixty stories above Manhattan, this double-height residence pairs an acoustic curved smoked-oak canopy with panoramic bronze-framed glass overlooking the glowing skyline.",
+      "Suspended sixty stories above Manhattan, pairing an acoustic smoked-oak canopy with panoramic bronze-framed glazing overlooking the glowing blue-hour skyline.",
     architectNote:
       "A quiet obsidian haven above the velocity of the city — calibrated with circadian cove light and monolithic marble craft.",
     image: "/images/project-penthouse.jpg",
     imageAlt:
-      "Urban Penthouse in New York at blue hour with soaring bronze-framed skyline windows, curved smoked-oak ceiling canopy, and dark marble hearth",
+      "Urban Penthouse in New York at dusk with soaring bronze-framed skyline windows and dark sculptural furniture",
   },
 ];
 
@@ -193,13 +266,18 @@ export const PROCESS_PHASES: ProcessPhase[] = [
   {
     id: "discover",
     index: "01",
-    title: "Discover",
-    subtitle: "Listening to space, ritual, and horizon",
+    title: "Immersion",
+    subtitle: "Reading light, landscape, and daily ritual",
     description:
-      "Every commission begins with deep architectural immersion — studying solar orientation, structural bones, tactile preferences, and the quiet rituals of how you inhabit space.",
-    deliverables: ["Site & Daylight Audit", "Lifestyle Choreography", "Sensory Material Brief"],
+      "Every commission begins with deep site immersion — charting solar arcs, structural bones, acoustic behavior, and the unhurried rituals of how you inhabit home.",
+    deliverables: [
+      "Site & Daylight Audit",
+      "Ritual Choreography",
+      "Sensory Material Brief",
+    ],
     duration: "Weeks 01 — 03",
-    tone: "#0A0908",
+    weekRange: "WKS 01–03",
+    tone: "#090807",
     image: "/images/process-discover.jpg",
     imageAlt:
       "Architectural atelier material study featuring travertine, brushed bronze, fluted walnut, linen fabric, and spatial line drawings under warm grazing light",
@@ -207,12 +285,17 @@ export const PROCESS_PHASES: ProcessPhase[] = [
   {
     id: "concept",
     index: "02",
-    title: "Concept",
-    subtitle: "Sculpting volume, curve, and atmosphere",
+    title: "Architecture",
+    subtitle: "Sculpting volume, curve, and twilight mood",
     description:
-      "We translate intuition into spatial geometry — defining curved portals, luminous coves, and curated stone-and-timber dialogues that anchor the emotional resonance of the architecture.",
-    deliverables: ["Spatial Narrative", "Lighting Architecture", "Physical Material Boards"],
+      "We translate intuition into spatial geometry — defining arched thresholds, luminous ceiling sweeps, and stone-and-walnut dialogues that anchor emotional stillness.",
+    deliverables: [
+      "Spatial Narrative",
+      "2700K Lighting Architecture",
+      "Physical Stone & Timber Boards",
+    ],
     duration: "Weeks 04 — 08",
+    weekRange: "WKS 04–08",
     tone: "#0E0C0A",
     image: "/images/process-concept.jpg",
     imageAlt:
@@ -221,12 +304,17 @@ export const PROCESS_PHASES: ProcessPhase[] = [
   {
     id: "design",
     index: "03",
-    title: "Design",
+    title: "Detailing",
     subtitle: "Millimeter precision in every shadow gap",
     description:
-      "Every recessed bronze reveal, custom millwork joint, acoustic panel, and monolithic stone vein is engineered to architectural tolerances alongside master craftspeople.",
-    deliverables: ["Technical Joinery Drawings", "Bespoke Furniture Fabrication", "Lighting Control Specs"],
+      "Every recessed bronze reveal, handleless walnut joint, acoustic baffle, and bookmatched stone vein is engineered to architectural tolerances alongside master craftspeople.",
+    deliverables: [
+      "Technical Joinery Drawings",
+      "Bespoke Furniture Fabrication",
+      "Circadian Control Specs",
+    ],
     duration: "Weeks 09 — 16",
+    weekRange: "WKS 09–16",
     tone: "#120F0C",
     image: "/images/process-design.jpg",
     imageAlt:
@@ -235,12 +323,17 @@ export const PROCESS_PHASES: ProcessPhase[] = [
   {
     id: "build",
     index: "04",
-    title: "Build",
-    subtitle: "Orchestrating execution into living permanence",
+    title: "Realization",
+    subtitle: "Shepherding raw craft into living permanence",
     description:
-      "From structural realization to final twilight lighting calibration and bespoke styling, our directors shepherd the site until every threshold feels calm, effortless, and timeless.",
-    deliverables: ["On-Site Art Direction", "Artisan Installation", "Twilight Lighting Calibration"],
-    duration: "Until you move in",
+      "From structural realization to final evening dimming calibration and bespoke curation, our principals guide every day on site until the house breathes effortlessly.",
+    deliverables: [
+      "On-Site Art Direction",
+      "Master Artisan Installation",
+      "Twilight Light Calibration",
+    ],
+    duration: "Through Handover",
+    weekRange: "HANDOVER",
     tone: "#0B0A09",
     image: "/images/process-build.jpg",
     imageAlt:
@@ -252,6 +345,8 @@ export const STUDIO_CONTACT = {
   email: "studio@velora-interiors.com",
   phone: "+41 44 580 24 90",
   studios: ["Zurich", "Milan", "New York"],
+  coordinates: "47°22'N 8°32'E",
+  commissionNote: "Six private commissions accepted annually.",
   socials: [
     { label: "Instagram", href: "https://instagram.com" },
     { label: "Behance", href: "https://behance.net" },

@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/three/route.test.ts"
+    "test": "node --test src/three/route.test.ts",
+    "bake": "node scripts/house/bake.mts",
+    "textures": "node scripts/house/textures.mts",
+    "sky": "node scripts/house/sky.mts"
   },
   "dependencies": {
     "framer-motion": "^15.0.3",
@@ -26,6 +29,7 @@
     "@types/three": "^0.188.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   },

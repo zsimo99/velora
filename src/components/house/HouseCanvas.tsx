@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { startTransition, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { NOTES } from "@/data/house";
 import { PROJECTS } from "@/data/studio";
+import type { AtmosphereMode } from "@/three/materials";
 import { CHAPTERS, ROUTE_END, chapterOpacity, poseAt, stepAt, windowOpacity } from "@/three/route";
 import { createStage, type Stage } from "@/three/stage";
 
 interface HouseCanvasProps {
+  atmosphere: AtmosphereMode;
   onReady: () => void;
   /** Chapter in view, and the step within it (a project, a service, a phase). */
   onMove: (chapter: number, step: number) => void;
@@ -22,7 +24,16 @@ const STILLS = [
   "/images/process-concept.jpg",
   "/images/contact-sanctuary.jpg",
 ];
-const MAX_SPEED = 0.95; // chapters per second, so menu jumps still walk through the rooms
+const MAX_SPEED = 1.9; // chapters per second, so menu jumps still walk through the rooms
+
+/** Format yaw degrees (0 = N, 90 = W, 180 = S, 270 = E) into crisp compass bearing. */
+function formatCompass(yaw: number): string {
+  const cw = (((-yaw) % 360) + 360) % 360;
+  const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  const dir = dirs[Math.round(cw / 45) % 8];
+  const deg = String(Math.round(cw) % 360).padStart(3, "0");
+  return `${deg}° ${dir}`;
+}
 
 /** Reduced motion: one still per chapter, and one per picture in the gallery. */
 function stillFor(progress: number) {
@@ -32,10 +43,19 @@ function stillFor(progress: number) {
   return 3 + ((stepAt(3, progress) + 0.6) / steps) * (hold / height);
 }
 
-export default function HouseCanvas({ onReady, onMove }: HouseCanvasProps) {
+export default function HouseCanvas({ atmosphere, onReady, onMove }: HouseCanvasProps) {
   const holder = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<Stage | null>(null);
+  const dirtyRef = useRef(true);
+  const atmosphereRef = useRef<AtmosphereMode>(atmosphere);
   const [failed, setFailed] = useState(false);
   const [chapter, setChapter] = useState(0);
+
+  useEffect(() => {
+    atmosphereRef.current = atmosphere;
+    stageRef.current?.setAtmosphere(atmosphere);
+    dirtyRef.current = true;
+  }, [atmosphere]);
 
   useEffect(() => {
     const host = holder.current;
@@ -44,6 +64,8 @@ export default function HouseCanvas({ onReady, onMove }: HouseCanvasProps) {
     const texts = sections.map((s) => s.querySelector<HTMLElement>("[data-chapter-text]")!);
     const notes = [...document.querySelectorAll<HTMLElement>("[data-note]")];
     const marker = document.querySelector<SVGGElement>("[data-plan-marker]");
+    const headingEl = document.querySelector<HTMLElement>("[data-hud-heading]");
+    const progressBarEl = document.querySelector<HTMLElement>("[data-hud-progress]");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const phone = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
 
@@ -52,17 +74,13 @@ export default function HouseCanvas({ onReady, onMove }: HouseCanvasProps) {
     host.appendChild(canvas);
     let stage: Stage | null = null;
     let alive = true;
-    let dirty = true;
+    dirtyRef.current = true;
+
     const fail = () => {
       stage = null;
+      stageRef.current = null;
       if (alive) setFailed(true);
     };
-    try {
-      stage = createStage(canvas, PROJECTS.map((p) => p.image), phone, () => (dirty = true));
-    } catch (error) {
-      console.warn("3D house unavailable, showing photos instead.", error);
-      fail();
-    }
     canvas.addEventListener("webglcontextlost", fail);
 
     let tops: number[] = [];
@@ -71,7 +89,7 @@ export default function HouseCanvas({ onReady, onMove }: HouseCanvasProps) {
       tops = sections.map((s) => s.offsetTop);
       heights = sections.map((s) => s.offsetHeight);
       stage?.resize(host.clientWidth, host.clientHeight);
-      dirty = true;
+      dirtyRef.current = true;
     };
     const readScroll = () => {
       const y = window.scrollY;
@@ -91,18 +109,22 @@ export default function HouseCanvas({ onReady, onMove }: HouseCanvasProps) {
     measure();
     let progress = readScroll();
     let lastTime = performance.now();
+    let pace = 1 / 60;
     let lastKey = "";
+    let lastHeading = "";
     let frame = 0;
 
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
-      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      // Averaged, so one late frame makes the camera glide on rather than jump
+      pace += (Math.min(0.1, (now - lastTime) / 1000) - pace) * 0.15;
+      const dt = pace;
       lastTime = now;
       const target = readScroll();
       const before = progress;
       if (reduced.matches) progress = target;
       else {
-        const step = (target - progress) * (1 - Math.exp(-dt * 5.5));
+        const step = (target - progress) * (1 - Math.exp(-dt * 7.5));
         progress += Math.min(MAX_SPEED * dt, Math.max(-MAX_SPEED * dt, step));
       }
 
@@ -116,30 +138,41 @@ export default function HouseCanvas({ onReady, onMove }: HouseCanvasProps) {
       const key = `${current}/${step}`;
       if (key !== lastKey) {
         lastKey = key;
-        dirty = true;
-        setChapter(current);
+        dirtyRef.current = true;
+        startTransition(() => setChapter(current));
         onMove(current, step);
       }
 
       const spot = poseAt(reduced.matches ? stillFor(progress) : progress);
       marker?.setAttribute("transform", `translate(${spot.x} ${spot.z}) rotate(${-spot.yaw})`);
 
+      if (headingEl) {
+        const hdg = formatCompass(spot.yaw - look.x * 3.4);
+        if (hdg !== lastHeading) {
+          lastHeading = hdg;
+          headingEl.textContent = hdg;
+        }
+      }
+      if (progressBarEl) {
+        const ratio = Math.min(1, Math.max(0, progress / ROUTE_END));
+        progressBarEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+
       if (!stage) return;
       if (reduced.matches) {
-        // Nothing animates, so only draw when the still changes
-        if (dirty || before !== progress) stage.render(stillFor(progress), 0, 0, 0);
+        if (dirtyRef.current || before !== progress) stage.render(stillFor(progress), 0, 0, 0);
       } else {
         look.x += (pointer.x - look.x) * (1 - Math.exp(-dt * 3));
         look.y += (pointer.y - look.y) * (1 - Math.exp(-dt * 3));
         stage.render(progress, now / 1000, look.x, look.y);
       }
-      dirty = false;
+      dirtyRef.current = false;
       notes.forEach((el, i) => {
         const { from, to, at } = NOTES[i];
         const opacity = windowOpacity(from, to, progress);
-        const spot = opacity > 0 ? stage!.project(at) : null;
-        el.style.opacity = spot ? opacity.toFixed(3) : "0";
-        if (spot) el.style.transform = `translate(${spot[0].toFixed(1)}px, ${spot[1].toFixed(1)}px)`;
+        const projected = opacity > 0 ? stage!.project(at) : null;
+        el.style.opacity = projected ? opacity.toFixed(3) : "0";
+        if (projected) el.style.transform = `translate(${projected[0].toFixed(1)}px, ${projected[1].toFixed(1)}px)`;
       });
     };
 
@@ -148,8 +181,27 @@ export default function HouseCanvas({ onReady, onMove }: HouseCanvasProps) {
       frame = requestAnimationFrame(tick);
       onReady();
     };
-    if (stage) stage.compile().then(start, start);
-    else start();
+    createStage(
+      canvas,
+      PROJECTS.map((p) => p.image),
+      phone,
+      atmosphereRef.current,
+      () => {
+        dirtyRef.current = true;
+      }
+    )
+      .then((ready) => {
+        if (!alive) return ready.dispose();
+        stage = ready;
+        stageRef.current = ready;
+        ready.setAtmosphere(atmosphereRef.current);
+        measure();
+      })
+      .catch((error) => {
+        console.warn("3D house unavailable, showing photos instead.", error);
+        fail();
+      })
+      .then(start);
 
     const observer = new ResizeObserver(measure);
     observer.observe(host);
@@ -161,6 +213,7 @@ export default function HouseCanvas({ onReady, onMove }: HouseCanvasProps) {
       observer.disconnect();
       window.removeEventListener("pointermove", onPointer);
       canvas.removeEventListener("webglcontextlost", fail);
+      stageRef.current = null;
       stage?.dispose();
       canvas.remove();
     };

@@ -34,10 +34,10 @@ export function CustomCursor() {
     const dot = dotRef.current;
     const ring = ringRef.current;
 
-    const moveDotX = gsap.quickTo(dot, "x", { duration: 0.14, ease: "power3.out" });
-    const moveDotY = gsap.quickTo(dot, "y", { duration: 0.14, ease: "power3.out" });
-    const moveRingX = gsap.quickTo(ring, "x", { duration: 0.36, ease: "power3.out" });
-    const moveRingY = gsap.quickTo(ring, "y", { duration: 0.36, ease: "power3.out" });
+    const moveDotX = gsap.quickTo(dot, "x", { duration: 0.12, ease: "power3.out" });
+    const moveDotY = gsap.quickTo(dot, "y", { duration: 0.12, ease: "power3.out" });
+    const moveRingX = gsap.quickTo(ring, "x", { duration: 0.34, ease: "power3.out" });
+    const moveRingY = gsap.quickTo(ring, "y", { duration: 0.34, ease: "power3.out" });
 
     const onMouseMove = (event: MouseEvent) => {
       setVisible(true);
@@ -78,29 +78,28 @@ export function CustomCursor() {
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[120]">
       <div
         ref={ringRef}
-        className={`fixed top-0 left-0 -translate-x-1/2 -translate-y-1/2 rounded-full border transition-[width,height,background-color,border-color,opacity] duration-300 ease-out flex items-center justify-center ${
+        className={`fixed top-0 left-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border transition-[width,height,background-color,border-color,opacity] duration-300 ease-out ${
           visible ? "opacity-100" : "opacity-0"
         } ${
           label
-            ? "h-16 w-16 border-champagne/60 bg-obsidian/70 backdrop-blur-md"
+            ? "h-[4.6rem] w-[4.6rem] border-gilt/70 bg-obsidian/75 shadow-[0_0_24px_rgba(223,195,157,0.18)] backdrop-blur-md"
             : active
-              ? "h-11 w-11 border-champagne/70 bg-champagne/10"
-              : "h-7 w-7 border-sand/35 bg-transparent"
+              ? "h-11 w-11 border-champagne/75 bg-champagne/10"
+              : "h-7 w-7 border-champagne/40 bg-transparent"
         }`}
       >
         {label ? (
-          <span className="text-[15px] font-medium text-sand">
+          <span className="font-mono text-[0.58rem] font-medium tracking-[0.18em] text-gilt uppercase">
             {label}
           </span>
         ) : null}
       </div>
       <div
         ref={dotRef}
-        className={`fixed top-0 left-0 -translate-x-1/2 -translate-y-1/2 h-1.5 w-1.5 rounded-full bg-champagne transition-opacity duration-200 ${
+        className={`fixed top-0 left-0 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gilt transition-opacity duration-200 ${
           visible && !label ? "opacity-100" : "opacity-0"
         }`}
       />
     </div>
   );
 }
-

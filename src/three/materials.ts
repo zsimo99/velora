@@ -1,37 +1,128 @@
 import * as THREE from "three";
 
-/** Tileable fractal noise in 0..1, drawn at `size` px with separate x/y frequency. */
-function noise(size: number, fx: number, fy: number, octaves: number, seed: number) {
-  const out = new Float32Array(size * size);
-  let amp = 0.5;
-  let total = 0;
-  for (let o = 0; o < octaves; o++) {
-    const nx = fx << o;
-    const ny = fy << o;
-    const random = mulberry(seed + o * 101);
-    const grid = Float32Array.from({ length: nx * ny }, random);
-    for (let y = 0; y < size; y++) {
-      const v = (y / size) * ny;
-      const y0 = Math.floor(v);
-      const ty = (v - y0) * (v - y0) * (3 - 2 * (v - y0));
-      const r0 = (y0 % ny) * nx;
-      const r1 = ((y0 + 1) % ny) * nx;
-      for (let x = 0; x < size; x++) {
-        const u = (x / size) * nx;
-        const x0 = Math.floor(u);
-        const tx = (u - x0) * (u - x0) * (3 - 2 * (u - x0));
-        const a = x0 % nx;
-        const b = (x0 + 1) % nx;
-        const top = grid[r0 + a] + (grid[r0 + b] - grid[r0 + a]) * tx;
-        const bottom = grid[r1 + a] + (grid[r1 + b] - grid[r1 + a]) * tx;
-        out[y * size + x] += (top + (bottom - top) * ty) * amp;
-      }
-    }
-    total += amp;
-    amp *= 0.5;
-  }
-  for (let i = 0; i < out.length; i++) out[i] /= total;
-  return out;
+export type AtmosphereMode = "dusk" | "nocturne" | "dawn";
+
+/** How each baked surface looks up close. Textures come from `npm run textures`. */
+interface Look {
+  /** Texture name in public/house, and its tile size in metres. */
+  texture?: string;
+  metres?: number;
+  relief?: number;
+  gloss?: boolean;
+  color?: number;
+  roughness: number;
+  metalness?: number;
+  reflect?: number;
+}
+export const LOOKS: Record<string, Look> = {
+  plaster: { texture: "plaster", metres: 3, relief: 0.6, roughness: 0.8, reflect: 0.6 },
+  ceiling: { texture: "plaster", metres: 3, color: 0xe6e0da, roughness: 0.9, reflect: 0.5 },
+  floor: { texture: "floor", metres: 2.4, relief: 0.8, gloss: true, roughness: 1 },
+  deck: { texture: "floor", metres: 2.4, relief: 1.2, roughness: 0.62 },
+  walnut: { texture: "walnut", metres: 1.2, relief: 1, gloss: true, roughness: 1 },
+  travertine: { texture: "travertine", metres: 1.6, relief: 1, gloss: true, roughness: 1 },
+  marble: { texture: "marble", metres: 1.8, roughness: 0.13 },
+  boucle: { texture: "boucle", metres: 0.42, relief: 1.1, roughness: 1, reflect: 0.35 },
+  boucleDark: { texture: "boucle", metres: 0.42, relief: 1.1, color: 0xa48f7d, roughness: 1, reflect: 0.35 },
+  linen: { texture: "linen", metres: 0.3, relief: 1, roughness: 0.95, reflect: 0.4 },
+  rug: { texture: "rug", metres: 0.8, relief: 1.2, roughness: 1, reflect: 0.3 },
+  black: { color: 0x1b1815, roughness: 0.42, metalness: 0.35 },
+  bronze: { color: 0x9d8a74, roughness: 0.32, metalness: 1 },
+  ceramic: { color: 0x6f5543, roughness: 0.5 },
+  ceramicPale: { color: 0xccbfae, roughness: 0.55 },
+  leaf: { texture: "leaf", metres: 1, roughness: 0.5, reflect: 0.7 },
+  bark: { color: 0x5b4736, roughness: 0.95, reflect: 0.4 },
+  water: { color: 0x07090b, roughness: 0.04 },
+};
+
+export type Uniforms = Record<string, THREE.IUniform>;
+
+/**
+ * Teaches a standard material to take its light from the baked maps instead of from
+ * live lamps, and to reflect the room it stands in at the right place.
+ */
+export function bake(material: THREE.MeshStandardMaterial, house: Uniforms, room: Uniforms, lit = true) {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, house, room);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec2 lmUv;\nvarying vec2 vLm;\nvarying vec3 vAt;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvLm = lmUv;\nvAt = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying vec2 vLm;
+        varying vec3 vAt;
+        uniform sampler2D uLamps, uSky, uFire, uAim;
+        uniform vec3 kLamps, kSky, kFire, uBoxMin, uBoxMax, uProbe;
+        vec3 cube(vec3 c) { return c * c * c; }
+        // Bend a reflection so it meets the walls of this room, not infinity
+        vec3 inRoom(vec3 r) {
+          vec3 a = (uBoxMax - vAt) / r;
+          vec3 b = (uBoxMin - vAt) / r;
+          vec3 m = max(a, b);
+          return vAt + r * max(0.01, min(min(m.x, m.y), m.z)) - uProbe;
+        }`
+      )
+      .replace(
+        "#include <envmap_physical_pars_fragment>",
+        THREE.ShaderChunk.envmap_physical_pars_fragment.replace(
+          "vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec,",
+          "reflectVec = normalize(inRoom(reflectVec));\n vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec,"
+        )
+      )
+      .replace(
+        "#include <lights_fragment_maps>",
+        lit
+          ? `vec3 baked = cube(texture2D(uLamps, vLm).rgb) * kLamps + cube(texture2D(uSky, vLm).rgb) * kSky + cube(texture2D(uFire, vLm).rgb) * kFire;
+             vec3 aim = texture2D(uAim, vLm).rgb * 2.0 - 1.0;
+             float spread = 1.25 - length(aim);
+             float fine = dot(inverseTransformDirection(geometryNormal, viewMatrix), aim);
+             float flatly = dot(inverseTransformDirection(normalize(vNormal) * faceDirection, viewMatrix), aim);
+             irradiance += baked * clamp((spread + fine) / max(0.2, spread + flatly), 0.25, 2.2);
+             float open = clamp(dot(baked, vec3(0.6)) + 0.2, 0.0, 1.0);
+             radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * open;`
+          : "radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness);"
+      );
+  };
+  material.customProgramCacheKey = () => `baked-${lit}`;
+  return material;
+}
+
+/** Wall lettering, drawn in the site's own fonts once they have loaded. */
+export function createSign(index: string, title: string, detail: string, onReady: () => void) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 440;
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const styles = getComputedStyle(document.documentElement);
+  const large = `400 186px ${styles.getPropertyValue("--font-display").trim() || "Georgia, serif"}`;
+  const small = `400 34px ${styles.getPropertyValue("--font-mono").trim() || "monospace"}`;
+  const draw = () => {
+    const ctx = canvas.getContext("2d")!;
+    ctx.clearRect(0, 0, 1024, 440);
+    ctx.fillStyle = "rgba(223, 195, 157, 0.9)";
+    ctx.font = small;
+    ctx.fillText(index, 12, 74);
+    ctx.fillStyle = "rgba(223, 195, 157, 0.48)";
+    ctx.fillRect(88, 61, 180, 2);
+    ctx.fillStyle = "#f6f1ea";
+    ctx.font = large;
+    const fit = Math.min(1, 988 / Math.max(1, ctx.measureText(title).width));
+    ctx.save();
+    ctx.scale(fit, fit);
+    ctx.fillText(title, 8, 266 / fit);
+    ctx.restore();
+    ctx.fillStyle = "rgba(231, 218, 200, 0.78)";
+    ctx.font = small;
+    ctx.fillText(detail.toUpperCase().split("").join(" "), 14, 354);
+    map.needsUpdate = true;
+    onReady();
+  };
+  Promise.all([document.fonts.load(large), document.fonts.load(small)]).then(draw, draw);
+  return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
 }
 
 /** Seeded random, so the house looks the same on every visit. */
@@ -45,186 +136,47 @@ export function mulberry(seed: number) {
   };
 }
 
-type Shade = (n: number, x: number, y: number) => [number, number, number];
-
-function texture(size: number, values: Float32Array, metres: number, shade: Shade, srgb = true) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  const image = ctx.createImageData(size, size);
-  for (let i = 0; i < values.length; i++) {
-    const [r, g, b] = shade(values[i], i % size, Math.floor(i / size));
-    image.data.set([r, g, b, 255], i * 4);
-  }
-  ctx.putImageData(image, 0, 0);
-  const t = new THREE.CanvasTexture(canvas);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.setScalar(1 / metres);
-  t.anisotropy = 8;
-  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-const mix = (a: number[], b: number[], t: number): [number, number, number] => [
-  a[0] + (b[0] - a[0]) * t,
-  a[1] + (b[1] - a[1]) * t,
-  a[2] + (b[2] - a[2]) * t,
-];
-
-/** Soft white blob or strip, used for light washes and contact shadows. */
-function gradient(draw: (ctx: CanvasRenderingContext2D) => void) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 128;
-  draw(canvas.getContext("2d")!);
-  const t = new THREE.CanvasTexture(canvas);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-export function createMaterials() {
-  const std = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(p);
-
-  const mottled = noise(512, 4, 4, 6, 7);
-  const grain = noise(512, 48, 2, 4, 21);
-  const strata = noise(512, 2, 28, 5, 33);
-  const fine = noise(256, 64, 64, 2, 55);
-  const veins = noise(512, 3, 3, 6, 91);
-
-  const plasterMap = texture(512, mottled, 4, (n) => mix([96, 88, 80], [190, 178, 164], n * 1.3 - 0.15));
-  const roughMap = texture(512, mottled, 3, (n) => mix([110, 110, 110], [255, 255, 255], n), false);
-  // Large-format stone floor: one 1.5 m slab per tile with a thin joint
-  const floorMap = texture(512, mottled, 1.5, (n, x, y) =>
-    x < 2 || y < 2 ? [46, 42, 38] : mix([92, 85, 78], [158, 147, 135], n * 1.2 - 0.1)
-  );
-  const woodMap = texture(512, grain, 1.4, (n) => mix([62, 44, 31], [140, 104, 76], n * 1.5 - 0.25));
-  const travertineMap = texture(512, strata, 2, (n) => mix([164, 152, 136], [206, 195, 178], n * 1.4 - 0.2));
-  const marbleMap = texture(512, veins, 2.4, (n) => {
-    const vein = Math.pow(1 - Math.min(1, Math.abs(n - 0.5) * 16), 4);
-    return mix(mix([34, 26, 21], [74, 58, 47], n), [176, 152, 128], vein * 0.42);
+/** Subtle floating light motes & warm hearth embers suspended in the house air. */
+export function createMotesMaterial() {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uOpacity: { value: 0.42 },
+      uPixelRatio: { value: 1 },
+    },
+    vertexShader: `
+      attribute float aSeed;
+      attribute float aScale;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      varying float vAlpha;
+      void main() {
+        vec3 p = position;
+        float t = uTime * 0.24 + aSeed * 6.2831;
+        p.x += sin(t * 0.8 + aSeed * 11.0) * 0.18;
+        p.y += mod(uTime * (0.045 + aSeed * 0.035) + aSeed * 3.0, 2.8) - 1.4;
+        p.z += cos(t * 0.7 + aSeed * 7.0) * 0.18;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        float dist = max(1.2, -mv.z);
+        gl_PointSize = clamp((16.0 * aScale * uPixelRatio) / dist, 1.5, 9.0);
+        vAlpha = smoothstep(18.0, 4.5, dist) * (0.45 + 0.55 * sin(t * 1.7 + aSeed * 19.0));
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying float vAlpha;
+      void main() {
+        float d = length(gl_PointCoord - vec2(0.5));
+        float soft = smoothstep(0.5, 0.04, d);
+        vec3 warm = mix(vec3(0.96, 0.72, 0.42), vec3(1.0, 0.91, 0.78), soft);
+        gl_FragColor = vec4(warm, soft * soft * vAlpha * uOpacity);
+      }
+    `,
   });
-  const boucleMap = texture(256, fine, 0.22, (n) => mix([60, 60, 60], [255, 255, 255], n), false);
-  const rugMap = texture(256, fine, 0.6, (n) => mix([74, 65, 57], [150, 134, 118], n));
-
-  const wash = gradient((ctx) => {
-    const g = ctx.createLinearGradient(0, 0, 0, 128);
-    g.addColorStop(0, "rgba(255,255,255,1)");
-    g.addColorStop(0.18, "rgba(255,255,255,0.5)");
-    g.addColorStop(0.5, "rgba(255,255,255,0.14)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 128, 128);
-  });
-  const blob = gradient((ctx) => {
-    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, "rgba(255,255,255,0.95)");
-    g.addColorStop(0.55, "rgba(255,255,255,0.6)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 128, 128);
-  });
-
-  return {
-    plaster: std({ map: plasterMap, color: 0xb5aba0, roughness: 0.92, bumpMap: plasterMap, bumpScale: 0.6 }),
-    ceiling: std({ map: plasterMap, color: 0x7d746b, roughness: 0.95 }),
-    floor: std({ map: floorMap, color: 0x8b8279, roughnessMap: roughMap, roughness: 0.55, metalness: 0.05, envMapIntensity: 1.6 }),
-    deck: std({ map: floorMap, color: 0x8b8279, roughness: 0.75 }),
-    walnut: std({ map: woodMap, color: 0xc9b3a2, roughness: 0.55 }),
-    travertine: std({ map: travertineMap, color: 0xe6dccf, roughness: 0.6 }),
-    marble: std({ map: marbleMap, roughness: 0.4, envMapIntensity: 1.5 }),
-    boucle: std({ color: 0xcfc2b1, roughness: 1, bumpMap: boucleMap, bumpScale: 1.1 }),
-    boucleDark: std({ color: 0x7d7065, roughness: 1, bumpMap: boucleMap, bumpScale: 1 }),
-    rug: std({ map: rugMap, roughness: 1, bumpMap: boucleMap, bumpScale: 3 }),
-    black: std({ color: 0x15130f, roughness: 0.42, metalness: 0.6 }),
-    bronze: std({ color: 0x8c6a47, roughness: 0.35, metalness: 0.95 }),
-    ceramic: std({ color: 0x6b5545, roughness: 0.7 }),
-    ceramicPale: std({ color: 0xcdbfae, roughness: 0.75 }),
-    leaf: std({ color: 0x5b6640, roughness: 0.75, side: THREE.DoubleSide }),
-    bark: std({ color: 0x4d3d2f, roughness: 1 }),
-    water: std({ color: 0x0b0d10, roughness: 0.06, metalness: 0.85, envMapIntensity: 1.4 }),
-    glass: new THREE.MeshBasicMaterial({ color: 0x8a90a8, transparent: true, opacity: 0.05, depthWrite: false }),
-    /** Visible light strips. Above 1.0 so the bloom pass picks them up. */
-    glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.56, 0.25).multiplyScalar(2) }),
-    glowSoft: new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.7, 0.42).multiplyScalar(1.3) }),
-    wash: new THREE.MeshBasicMaterial({ map: wash, color: 0xb87a48, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
-    pool: new THREE.MeshBasicMaterial({ map: blob, color: 0xb87a48, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }),
-    shade: new THREE.MeshBasicMaterial({ map: blob, color: 0x000000, transparent: true, opacity: 0.62, depthWrite: false }),
-  };
-}
-
-export type Materials = ReturnType<typeof createMaterials>;
-
-/** Dusk panorama: warm horizon, layered mountains and town lights in the valley. */
-export function createDusk() {
-  const w = 4096;
-  const h = 1024;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
-  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.6);
-  sky.addColorStop(0, "#1b2436");
-  sky.addColorStop(0.35, "#3b4560");
-  sky.addColorStop(0.62, "#80708a");
-  sky.addColorStop(0.82, "#d08e74");
-  sky.addColorStop(1, "#f0b27a");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, h);
-
-  const random = mulberry(12);
-  // Long thin clouds, drawn twice so the seam is invisible
-  for (let i = 0; i < 46; i++) {
-    const x = random() * w;
-    const y = h * (0.16 + random() * 0.36);
-    const rx = 160 + random() * 420;
-    ctx.fillStyle = `rgba(${230 + random() * 25},${140 + random() * 40},${120 + random() * 30},${0.03 + random() * 0.06})`;
-    for (const shift of [-w, 0, w]) {
-      ctx.beginPath();
-      ctx.ellipse(x + shift, y, rx, 4 + random() * 9, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  const ranges = [
-    { base: 0.53, height: 0.13, color: "#6d6478", seed: 3, waves: 5 },
-    { base: 0.565, height: 0.11, color: "#4a485c", seed: 8, waves: 7 },
-    { base: 0.605, height: 0.08, color: "#2d2f3f", seed: 15, waves: 9 },
-    { base: 0.66, height: 0.06, color: "#181a22", seed: 27, waves: 12 },
-  ];
-  for (const r of ranges) {
-    const pick = mulberry(r.seed);
-    // Whole-number waves close the loop around the horizon
-    const parts = Array.from({ length: 9 }, (_, k) => ({
-      f: Math.round(r.waves * Math.pow(1.7, k)),
-      p: pick() * Math.PI * 2,
-      a: Math.pow(0.58, k),
-    }));
-    ctx.fillStyle = r.color;
-    ctx.beginPath();
-    ctx.moveTo(0, h);
-    for (let x = 0; x <= w; x += 2) {
-      const n = parts.reduce((sum, q) => sum + q.a * (1 - Math.abs(Math.sin((x / w) * Math.PI * q.f + q.p))), 0);
-      ctx.lineTo(x, h * (r.base - r.height * (n / 2.2 - 0.35)));
-    }
-    ctx.lineTo(w, h);
-    ctx.fill();
-  }
-  const valley = ctx.createLinearGradient(0, h * 0.64, 0, h);
-  valley.addColorStop(0, "rgba(16,17,22,0)");
-  valley.addColorStop(0.25, "#101116");
-  valley.addColorStop(1, "#07070a");
-  ctx.fillStyle = valley;
-  ctx.fillRect(0, h * 0.64, w, h * 0.36);
-  for (let i = 0; i < 1500; i++) {
-    const y = h * (0.612 + Math.pow(random(), 1.8) * 0.13);
-    const cluster = 0.5 + 0.5 * Math.sin((i % 9) * 1.7);
-    const x = (((i % 9) / 9) * w + (random() - 0.5) * w * 0.16 * (1 + cluster) + w) % w;
-    ctx.fillStyle = `rgba(255,${180 + random() * 50},${100 + random() * 60},${0.25 + random() * 0.7})`;
-    ctx.fillRect(x, y, 1 + random() * 1.6, 1 + random() * 1.4);
-  }
-  const t = new THREE.CanvasTexture(canvas);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = THREE.RepeatWrapping;
-  return t;
 }
 
 /** One flame sheet: rising noise shaped into a tongue of fire. */

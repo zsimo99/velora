@@ -3,152 +3,322 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import type { LightSpec } from "./kit.ts";
-import { createDusk, createMaterials } from "./materials.ts";
-import { buildRooms } from "./rooms.ts";
+import {
+  LOOKS,
+  bake,
+  createFlame,
+  createMotesMaterial,
+  createSign,
+  mulberry,
+  type AtmosphereMode,
+  type Uniforms,
+} from "./materials.ts";
 import { poseAt } from "./route.ts";
 
 const { degToRad, smoothstep, clamp } = THREE.MathUtils;
+/** Film curve: AgX keeps bright lamps from burning out, the rest gives it depth again. */
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+  "vec3 CustomToneMapping( vec3 color ) { return color; }",
+  `vec3 CustomToneMapping( vec3 color ) {
+    vec3 c = pow( AgXToneMapping( color ), vec3( 1.32 ) ) * 1.1;
+    return saturate( mix( vec3( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ), c, 1.06 ) );
+  }`
+);
+const FILES = "/house/";
 
-/** Warm strip above, dusk window to the side: what polished surfaces reflect. */
-function createReflections(renderer: THREE.WebGLRenderer) {
-  const scene = new THREE.Scene();
-  const panel = (w: number, h: number, d: number, x: number, y: number, z: number, color: number, power: number) => {
-    const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-    mesh.position.set(x, y, z);
-    scene.add(mesh);
-  };
-  panel(20, 9, 20, 0, 2, 0, 0x2a221c, 0.5);
-  panel(9, 0.2, 0.5, -3, 5, 2, 0xffa860, 16);
-  panel(0.5, 0.2, 9, 5, 5, -2, 0xffa860, 12);
-  panel(12, 4, 0.2, 0, 2, -9.5, 0x9c86a0, 1.8);
-  panel(0.2, 4, 10, -9.5, 2, -3, 0xc48a78, 1.6);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const map = pmrem.fromScene(scene, 0.03).texture;
-  pmrem.dispose();
-  scene.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
-    o.geometry.dispose();
-    o.material.dispose();
+type V3 = [number, number, number];
+
+/** Header of house.bin, written by scripts/house/bake.mts. */
+interface House {
+  vertices: number;
+  indices: number;
+  lightRange: V3;
+  frames: { min: V3; scale: number }[];
+  parts: { room: number; surface: string; start: number; count: number; base: number; vertices: number }[];
+  rooms: {
+    from: number;
+    to: number;
+    min: V3;
+    max: V3;
+    fires: { at: V3; width: number; height: number }[];
+    signs: { index: string; title: string; detail: string; at: V3; width: number; turn: number }[];
+    photos: { index: number; at: V3; turn: number; width: number; height: number }[];
+  }[];
+}
+
+/** Strength and tint of each baked light layer, per mood. */
+interface Mood {
+  exposure: number;
+  lamps: number;
+  sky: V3;
+  fire: number;
+  glow: number;
+  bloom: number;
+  motes: number;
+}
+const MOODS: Record<AtmosphereMode, Mood> = {
+  dusk: { exposure: 1.4, lamps: 1, sky: [2.6, 2.6, 2.6], fire: 2, glow: 1, bloom: 0.12, motes: 0.3 },
+  nocturne: { exposure: 1.6, lamps: 1.1, sky: [0.14, 0.2, 0.38], fire: 2.4, glow: 1, bloom: 0.14, motes: 0.5 },
+  dawn: { exposure: 1.7, lamps: 0.6, sky: [9, 11, 12.4], fire: 1.4, glow: 0.7, bloom: 0.08, motes: 0.15 },
+};
+
+async function fetchImage(name: string, flip = true) {
+  const response = await fetch(name);
+  if (!response.ok) throw new Error(`${name}: ${response.status}`);
+  const image = await createImageBitmap(await response.blob(), {
+    imageOrientation: flip ? "flipY" : "none",
+    premultiplyAlpha: "none",
+    colorSpaceConversion: "none",
   });
+  const map = new THREE.Texture(image);
+  map.flipY = false; // already turned while decoding
+  map.needsUpdate = true;
   return map;
 }
 
-/**
- * A fixed set of real lights that follows the visitor, taking over the nearest
- * lamps as rooms come and go. The light count never changes, so nothing recompiles
- * mid-walk, and a lamp is always faded to zero before its light is reused.
- */
-class LightPool<L extends THREE.PointLight | THREE.SpotLight> {
-  private slots: (LightSpec | null)[];
+async function fetchTile(name: string, metres: number, color: boolean) {
+  const map = await fetchImage(`${FILES}${name}.avif`);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.setScalar(32 / metres); // stored coordinates span 32 m
+  map.anisotropy = 4;
+  if (color) map.colorSpace = THREE.SRGBColorSpace;
+  return map;
+}
 
-  constructor(private lights: L[], private specs: LightSpec[], private place: (light: L, spec: LightSpec) => void) {
-    this.slots = lights.map(() => null);
-  }
+async function fetchSky(mode: AtmosphereMode) {
+  const map = await fetchImage(`${FILES}sky-${mode}.avif`);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.generateMipmaps = false;
+  map.minFilter = THREE.LinearFilter;
+  // The dome's seam faces west and runs the other way round
+  map.repeat.x = -1;
+  map.offset.x = 0.75;
+  return map;
+}
 
-  /** Returns true when a light moved to another lamp. */
-  update(focus: THREE.Vector3, flicker: number) {
-    const ranked = this.specs
-      .map((spec) => ({ spec, distance: spec.position.distanceTo(focus) }))
-      .sort((a, b) => a.distance - b.distance);
-    const count = this.lights.length;
-    const cutoff = ranked[count]?.distance ?? Infinity;
-    const wanted = ranked.slice(0, count);
-    let moved = false;
-    this.slots.forEach((spec, i) => {
-      if (spec && !wanted.some((w) => w.spec === spec)) this.slots[i] = null;
-    });
-    for (const { spec, distance } of wanted) {
-      let i = this.slots.indexOf(spec);
-      if (i < 0) {
-        i = this.slots.indexOf(null);
-        this.slots[i] = spec;
-        this.place(this.lights[i], spec);
-        moved = true;
-      }
-      const isFire = spec.color === 0xff7a30;
-      this.lights[i].intensity = spec.intensity * (1 - smoothstep(distance / cutoff, 0.8, 1)) * (isFire ? flicker : 1);
+async function fetchHouse() {
+  const response = await fetch(`${FILES}house.bin`);
+  if (!response.ok || !response.body) throw new Error(`house.bin: ${response.status}`);
+  const data = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const size = new DataView(data).getUint32(0, true);
+  const head: House = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, size)));
+  let at = 4 + size;
+  const take = <T>(Type: new (b: ArrayBuffer, o: number, n: number) => T, n: number, bytes: number) => {
+    const part = new Type(data, at, n);
+    at += n * bytes;
+    return part;
+  };
+  return {
+    head,
+    index: take(Uint32Array, head.indices, 4),
+    position: take(Uint16Array, head.vertices * 4, 2),
+    normal: take(Int8Array, head.vertices * 4, 1),
+    uv: take(Int16Array, head.vertices * 2, 2),
+    light: take(Uint16Array, head.vertices * 2, 2),
+  };
+}
+
+/** Warm dust drifting in the lit rooms. */
+function createMotes(light: boolean) {
+  const random = mulberry(404);
+  const zones = [
+    [0.5, 1.8, -6.4, 9.5, 2.8, 9.5, 48],
+    [-12.5, 1.7, -8.2, 9.0, 2.4, 7.5, 34],
+    [-13.0, 1.7, 2.4, 8.0, 2.4, 7.5, 32],
+    [-43.0, 2.1, 0.4, 9.0, 3.2, 8.5, 42],
+    [-57.0, 1.5, -0.4, 8.0, 2.4, 8.0, 38],
+  ];
+  const position: number[] = [];
+  const seed: number[] = [];
+  const scale: number[] = [];
+  for (const [cx, cy, cz, sx, sy, sz, count] of zones)
+    for (let i = 0; i < count / (light ? 2 : 1); i++) {
+      position.push(cx + (random() - 0.5) * sx, cy + (random() - 0.5) * sy, cz + (random() - 0.5) * sz);
+      seed.push(random());
+      scale.push(0.6 + random() * 1.15);
     }
-    return moved;
-  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute("aSeed", new THREE.Float32BufferAttribute(seed, 1));
+  geometry.setAttribute("aScale", new THREE.Float32BufferAttribute(scale, 1));
+  const points = new THREE.Points(geometry, createMotesMaterial());
+  points.frustumCulled = false;
+  return points;
 }
 
 export interface Stage {
   render(progress: number, time: number, lookX: number, lookY: number): void;
+  setAtmosphere(mode: AtmosphereMode): void;
   /** Screen position of a point in the house, or null when it is out of view. */
   project(point: readonly [number, number, number]): [number, number] | null;
   resize(width: number, height: number): void;
-  compile(): Promise<void>;
   dispose(): void;
 }
 
-/** Throws when the browser has no WebGL. */
-export function createStage(canvas: HTMLCanvasElement, photos: string[], light: boolean, onPhoto: () => void): Stage {
+/** Rejects when the browser has no WebGL, or the baked house cannot be loaded. */
+export async function createStage(
+  canvas: HTMLCanvasElement,
+  photos: string[],
+  light: boolean,
+  firstMood: AtmosphereMode,
+  onChange: () => void
+): Promise<Stage> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
-  renderer.shadowMap.enabled = !light;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false; // the house is still: redraw only when a lamp moves
+  renderer.toneMapping = THREE.CustomToneMapping;
+
+  const names = [...new Set(Object.values(LOOKS).flatMap((l) => (l.texture ? [`${l.texture}|${l.metres}|color`, ...(l.relief ? [`${l.texture}-normal|${l.metres}|data`] : []), ...(l.gloss ? [`${l.texture}-rough|${l.metres}|data`] : [])] : [])))];
+  const [house, [lamps, skyLight, fireLight, aim], firstSky, pictures, tiles] = await Promise.all([
+    fetchHouse(),
+    Promise.all(["light-0", "light-1", "light-2", "light-dir"].map((n) => fetchImage(`${FILES}${n}.avif`, false))),
+    fetchSky(firstMood),
+    Promise.all(photos.map((p) => fetchImage(p))),
+    Promise.all(names.map(async (key) => {
+      const [name, metres, kind] = key.split("|");
+      return [key, await fetchTile(name, Number(metres), kind === "color")] as const;
+    })),
+  ]);
+  const { head } = house;
+  const tile = new Map(tiles);
+  for (const map of [lamps, skyLight, fireLight, aim]) {
+    map.generateMipmaps = false;
+    map.minFilter = THREE.LinearFilter;
+  }
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1b2436); // the top of the dusk sky
-  scene.environment = createReflections(renderer);
-  scene.environmentIntensity = 0.6;
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 220);
+  scene.background = new THREE.Color(0x3c4b70);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.08, 220);
   camera.rotation.order = "YXZ";
 
-  const materials = createMaterials();
-  const rooms = buildRooms(materials, photos, onPhoto);
-  rooms.forEach(({ room }) => scene.add(room.group));
-
-  const dusk = new THREE.Mesh(
-    new THREE.CylinderGeometry(100, 100, 110, 72, 1, true),
-    new THREE.MeshBasicMaterial({ map: createDusk(), side: THREE.BackSide, depthWrite: false })
+  const skies: Partial<Record<AtmosphereMode, THREE.Texture>> = { [firstMood]: firstSky };
+  // Same span as scripts/house/sky.mts: 48 degrees above the horizon, 22 below
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(150, 96, 24, 0, Math.PI * 2, degToRad(42), degToRad(70)),
+    new THREE.MeshBasicMaterial({ map: firstSky, color: 0xd4d6e0, side: THREE.BackSide, depthWrite: false })
   );
-  dusk.renderOrder = -1;
-  scene.add(dusk);
-  scene.add(new THREE.HemisphereLight(0xa39aa4, 0x7a6450, 1.1));
+  dome.renderOrder = 1; // after the walls, so only the glass openings are painted
+  dome.frustumCulled = false;
+  scene.add(dome);
 
-  const specs = rooms.flatMap(({ room }) => room.lights);
-  const points = Array.from({ length: light ? 5 : 8 }, () => new THREE.PointLight());
-  const spots = Array.from({ length: light ? 1 : 2 }, () => {
-    const spot = new THREE.SpotLight();
-    spot.penumbra = 0.9;
-    spot.castShadow = !light;
-    spot.shadow.mapSize.setScalar(2048);
-    spot.shadow.radius = 5;
-    spot.shadow.bias = -0.0004;
-    spot.shadow.normalBias = 0.03;
-    spot.shadow.camera.near = 0.2;
-    return spot;
-  });
-  points.forEach((p) => scene.add(p));
-  spots.forEach((s) => scene.add(s, s.target));
-  const pointPool = new LightPool(points, specs.filter((s) => !s.target), (l, s) => {
-    l.position.copy(s.position);
-    l.color.set(s.color);
-    l.distance = s.range;
-  });
-  const spotPool = new LightPool(spots, specs.filter((s) => s.target), (l, s) => {
-    l.position.copy(s.position);
-    l.target.position.copy(s.target!);
-    l.color.set(s.color);
-    l.distance = s.range;
-    l.angle = s.angle!;
+  /* Rooms */
+  const shared: Uniforms = {
+    uLamps: { value: lamps },
+    uSky: { value: skyLight },
+    uFire: { value: fireLight },
+    uAim: { value: aim },
+    kLamps: { value: new THREE.Vector3() },
+    kSky: { value: new THREE.Vector3() },
+    kFire: { value: new THREE.Vector3() },
+  };
+  const glow = new THREE.MeshBasicMaterial();
+  const glowSoft = new THREE.MeshBasicMaterial();
+  const lens = new THREE.MeshBasicMaterial();
+  const flame = createFlame();
+  const attribute = (array: Uint16Array | Int8Array | Int16Array, size: number) => new THREE.BufferAttribute(array, size, true);
+  const noReflections = new THREE.PMREMGenerator(renderer);
+  const blank = noReflections.fromScene(new THREE.Scene(), 0, 0.1, 10, { size: 128 });
+  noReflections.dispose();
+
+  const rooms = head.rooms.map((spec, r) => {
+    const group = new THREE.Group();
+    const open = r === head.rooms.length - 1;
+    const centre = [(spec.min[0] + spec.max[0]) / 2, 1.5, (spec.min[2] + spec.max[2]) / 2];
+    const uniforms: Uniforms = {
+      uBoxMin: { value: open ? new THREE.Vector3(-150, -0.1, -90) : new THREE.Vector3(spec.min[0] + 0.15, 0, spec.min[2] + 0.15) },
+      uBoxMax: { value: open ? new THREE.Vector3(40, 60, 90) : new THREE.Vector3(spec.max[0] - 0.15, [4.1, 3.4, 3.4, 3.4, 4.5][r], spec.max[2] - 0.15) },
+      uProbe: { value: new THREE.Vector3().fromArray(centre) },
+    };
+    const reflective: THREE.MeshStandardMaterial[] = [];
+    const signs: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
+    const glass: THREE.Mesh[] = [];
+    for (const part of head.parts) {
+      if (part.room !== r) continue;
+      const g = new THREE.BufferGeometry();
+      const cut = <T extends Uint16Array | Int8Array | Int16Array>(a: T, n: number) => a.subarray(part.base * n, (part.base + part.vertices) * n) as T;
+      g.setAttribute("position", attribute(cut(house.position, 4), 4));
+      g.setAttribute("normal", attribute(cut(house.normal, 4), 4));
+      g.setAttribute("uv", attribute(cut(house.uv, 2), 2));
+      g.setAttribute("lmUv", attribute(cut(house.light, 2), 2));
+      g.setIndex(new THREE.BufferAttribute(house.index.subarray(part.start, part.start + part.count), 1));
+      const look = LOOKS[part.surface];
+      let material: THREE.Material;
+      if (look) {
+        const map = (suffix: string, kind: string) => tile.get(`${look.texture}${suffix}|${look.metres}|${kind}`) ?? null;
+        const m = new THREE.MeshStandardMaterial({
+          color: look.color ?? 0xffffff,
+          map: map("", "color"),
+          normalMap: look.relief ? map("-normal", "data") : null,
+          roughnessMap: look.gloss ? map("-rough", "data") : null,
+          roughness: look.roughness,
+          metalness: look.metalness ?? 0,
+          envMap: blank.texture,
+          envMapIntensity: look.reflect ?? 1,
+          side: ["leaf", "linen"].includes(part.surface) ? THREE.DoubleSide : THREE.FrontSide,
+        });
+        if (look.relief) m.normalScale.setScalar(look.relief);
+        reflective.push(m);
+        material = bake(m, shared, uniforms);
+      } else if (part.surface === "glass") {
+        // Clear panes: only the reflection is drawn, on top of the view
+        const m = new THREE.MeshStandardMaterial({
+          color: 0x000000, roughness: 0.02, envMap: blank.texture, envMapIntensity: 0.8,
+          transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+        });
+        reflective.push(m);
+        material = bake(m, shared, uniforms, false);
+      } else material = part.surface === "glowSoft" ? glowSoft : part.surface === "lens" ? lens : glow;
+      const mesh = new THREE.Mesh(g, material);
+      mesh.position.fromArray(head.frames[r].min);
+      mesh.scale.setScalar(head.frames[r].scale);
+      if (part.surface === "glass") glass.push(mesh);
+      group.add(mesh);
+    }
+    for (const f of spec.fires)
+      for (let i = 0; i < 3; i++) {
+        const sheet = new THREE.Mesh(new THREE.PlaneGeometry(f.width, f.height), flame);
+        sheet.position.set(f.at[0], f.at[1] + f.height / 2, f.at[2]);
+        sheet.rotation.y = (i * Math.PI) / 3;
+        group.add(sheet);
+      }
+    for (const s of spec.signs) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.width, (s.width * 440) / 1024), createSign(s.index, s.title, s.detail, onChange));
+      mesh.position.fromArray(s.at);
+      mesh.rotation.y = s.turn;
+      mesh.renderOrder = 2;
+      signs.push(mesh);
+      group.add(mesh);
+    }
+    for (const p of spec.photos) {
+      const map = pictures[p.index];
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(p.width, p.height), new THREE.MeshBasicMaterial({ map, color: 0xcfc8c0 }));
+      mesh.position.fromArray(p.at);
+      mesh.rotation.y = p.turn;
+      group.add(mesh);
+    }
+    scene.add(group);
+    return { spec, group, uniforms, reflective, signs, glass, probe: null as THREE.WebGLRenderTarget | null };
   });
 
+  const motes = createMotes(light);
+  scene.add(motes);
+
+  /* Picture */
   const composer = new EffectComposer(
     renderer,
-    new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: light ? 2 : 4 })
+    // Packed 32-bit HDR: half the memory traffic of the usual 64-bit target
+    new THREE.WebGLRenderTarget(1, 1, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, samples: light ? 2 : 4 })
   );
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.2, 0.55, 1);
+  // Glow is soft anyway, so a quarter of the pixels is plenty
+  const fullSize = bloom.setSize.bind(bloom);
+  bloom.setSize = (w, h) => fullSize(w / 2, h / 2);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.6, 1);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
-  const maxRatio = Math.min(window.devicePixelRatio, light ? 1.5 : 1.75);
+  const maxRatio = Math.min(window.devicePixelRatio, 1.5);
   let ratio = maxRatio;
   let size = [1, 1];
   const applySize = () => {
@@ -156,56 +326,144 @@ export function createStage(canvas: HTMLCanvasElement, photos: string[], light: 
     renderer.setSize(size[0], size[1], false);
     composer.setPixelRatio(ratio);
     composer.setSize(size[0], size[1]);
+    motes.material.uniforms.uPixelRatio.value = ratio;
   };
 
-  // Drop resolution on slower machines so the walk stays smooth
+  /* Moods */
+  let mode = firstMood;
+  const now = { ...MOODS[mode], sky: [...MOODS[mode].sky] as V3 };
+  const applyMood = (dt: number) => {
+    const goal = MOODS[mode];
+    const k = dt ? 1 - Math.exp(-dt * 4.5) : 1;
+    for (const key of ["exposure", "lamps", "fire", "glow", "bloom", "motes"] as const) now[key] += (goal[key] - now[key]) * k;
+    goal.sky.forEach((v, i) => (now.sky[i] += (v - now.sky[i]) * k));
+  };
+  const applyLight = (flicker: number) => {
+    const [a, b, c] = head.lightRange;
+    // White balance: a camera set for warm rooms, so lamps read as cream and dusk as blue
+    shared.kLamps.value.set(0.92, 1.14, 1.62).multiplyScalar(a * now.lamps);
+    shared.kSky.value.fromArray(now.sky).multiplyScalar(b);
+    shared.kFire.value.setScalar(c * now.fire * flicker);
+    renderer.toneMappingExposure = now.exposure;
+    bloom.strength = now.bloom;
+    motes.material.uniforms.uOpacity.value = now.motes;
+    glow.color.setRGB(1, 0.72, 0.45).multiplyScalar(6 * now.glow);
+    glowSoft.color.setRGB(1, 0.8, 0.6).multiplyScalar(3.4 * now.glow);
+    lens.color.setRGB(1, 0.82, 0.62).multiplyScalar(5 * now.glow);
+  };
+
+  /** Photographs a room from its middle, so its own surfaces can mirror it. */
+  const capture = (room: (typeof rooms)[number]) => {
+    const shown = rooms.map((r) => r.group.visible);
+    const i = rooms.indexOf(room);
+    rooms.forEach((r, k) => (r.group.visible = Math.abs(k - i) <= 1));
+    rooms.forEach((r) => r.glass.forEach((g) => (g.visible = false)));
+    motes.visible = false;
+    const at = room.uniforms.uProbe.value as THREE.Vector3;
+    dome.position.copy(at);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const next = pmrem.fromScene(scene, 0, 0.05, 220, { size: light ? 128 : 256, position: at });
+    pmrem.dispose();
+    room.reflective.forEach((m) => (m.envMap = next.texture));
+    room.probe?.dispose();
+    room.probe = next;
+    rooms.forEach((r, k) => {
+      r.group.visible = shown[k];
+      r.glass.forEach((g) => (g.visible = true));
+    });
+    motes.visible = true;
+  };
+  let stale: typeof rooms = [];
+  let settle = 0;
+
+  /* Trade a little sharpness for smoothness when a machine cannot keep up */
   let last = 0;
-  let slow = 0;
+  let total = 0;
   let frames = 0;
   const watchSpeed = (time: number) => {
     const delta = time - last;
     last = time;
-    if (delta <= 0 || delta > 0.5) return;
-    frames++;
-    if (delta > 1 / 38) slow++;
-    if (frames < 50) return;
-    if (slow > 25 && ratio > 0.6) {
-      ratio = Math.max(0.6, ratio * 0.8);
+    if (delta <= 0 || delta > 0.12) return; // paused, hidden or a one-off hitch
+    total += delta;
+    if (++frames < 90) return;
+    if (total / frames > 0.0195 && ratio > maxRatio * 0.65) {
+      ratio = Math.max(maxRatio * 0.65, ratio * 0.88);
       applySize();
     }
-    frames = slow = 0;
+    frames = total = 0;
   };
 
-  const focus = new THREE.Vector3();
   const probe = new THREE.Vector3();
-  let shown = "";
-
+  let previous = 0;
   const pose = (progress: number, time: number, lookX: number, lookY: number) => {
+    applyMood(time ? Math.min(0.1, Math.max(0.001, time - previous)) : 0);
+    previous = time;
+    applyLight(1 + Math.sin(time * 9.7) * 0.05 + Math.sin(time * 23.1) * 0.035 + Math.sin(time * 4.3) * 0.04);
     const p = poseAt(progress);
     camera.position.set(p.x, p.y, p.z);
-    camera.rotation.set(degToRad(p.pitch - lookY * 1.4), degToRad(p.yaw - lookX * 2.4), 0);
+    camera.rotation.set(degToRad(p.pitch - lookY * 1.85), degToRad(p.yaw - lookX * 3.4), 0);
     camera.updateMatrixWorld();
-    dusk.position.set(p.x, 1.6 + 6, p.z);
-
-    let visible = "";
-    rooms.forEach(({ room, from, to }) => {
-      room.group.visible = progress >= from && progress <= to;
-      visible += room.group.visible ? "1" : "0";
-      room.flames.forEach((f) => (f.uniforms.time.value = time));
-      room.signs.forEach((s) => (s.material.opacity = 1 - smoothstep(s.position.distanceTo(camera.position), 6, 7.8)));
+    dome.position.copy(camera.position);
+    motes.material.uniforms.uTime.value = time;
+    flame.uniforms.time.value = time;
+    rooms.forEach(({ group, spec, signs }) => {
+      group.visible = progress >= spec.from && progress <= spec.to;
+      signs.forEach((s) => (s.material.opacity = 1 - smoothstep(s.position.distanceTo(camera.position), 6, 7.8)));
     });
-    camera.getWorldDirection(focus).multiplyScalar(4).add(camera.position);
-    const flicker = 1 + Math.sin(time * 9.7) * 0.07 + Math.sin(time * 23.1) * 0.05;
-    pointPool.update(focus, flicker);
-    if (spotPool.update(focus, 1) || visible !== shown) renderer.shadowMap.needsUpdate = true;
-    shown = visible;
   };
+
+  /* Do all the slow work before the curtain lifts, so nothing stutters later */
+  applyMood(0);
+  applyLight(1);
+  camera.position.set(0, 1.6, 0);
+  rooms.forEach((room) => capture(room));
+  rooms.forEach(({ group }) => (group.visible = true));
+  await renderer.compileAsync(scene, camera);
+  for (const map of [...tile.values(), ...pictures]) renderer.initTexture(map);
+  scene.traverse((o) => (o.frustumCulled = false));
+  size = [canvas.clientWidth || 1280, canvas.clientHeight || 720];
+  applySize();
+  composer.render();
+  scene.traverse((o) => (o.frustumCulled = o !== dome && o !== motes));
+
+  // Time a few real frames now and pick the sharpest size this machine draws comfortably
+  pose(0, 0, 0, 0);
+  const gl = renderer.getContext();
+  const pixel = new Uint8Array(4);
+  const draw = () => {
+    composer.render();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); // waits for the picture
+  };
+  draw();
+  const began = performance.now();
+  for (let i = 0; i < 5; i++) draw();
+  const cost = (performance.now() - began) / 5;
+  ratio = clamp(ratio * Math.sqrt(10 / cost), maxRatio * 0.65, maxRatio);
 
   return {
     render(progress, time, lookX, lookY) {
       if (time > 0) watchSpeed(time);
+      if (settle > 0 && --settle === 0) stale = [...rooms];
+      if (stale.length && settle === 0) capture(stale.shift()!);
       pose(progress, time, lookX, lookY);
       composer.render();
+    },
+    setAtmosphere(next) {
+      if (next === mode) return;
+      mode = next;
+      const show = (map: THREE.Texture) => {
+        if (mode !== next) return;
+        dome.material.map = map;
+        settle = 45; // mirror the new light once it has faded in
+        onChange();
+      };
+      const ready = skies[next];
+      if (ready) show(ready);
+      else
+        fetchSky(next).then((map) => {
+          skies[next] = map;
+          show(map);
+        }, console.warn);
     },
     project(point) {
       probe.set(...point).project(camera);
@@ -215,33 +473,27 @@ export function createStage(canvas: HTMLCanvasElement, photos: string[], light: 
     resize(width, height) {
       size = [width, height];
       camera.aspect = width / height;
-      // Portrait screens need a taller view to keep the furniture in frame
       camera.fov = clamp(50 + (1.5 - camera.aspect) * 24, 50, 72);
-      // ...and the room raised, leaving the floor free for text
       if (camera.aspect < 0.8) camera.setViewOffset(width, height, 0, height * 0.13, width, height);
       else camera.clearViewOffset();
       camera.updateProjectionMatrix();
       applySize();
     },
-    async compile() {
-      pose(0, 0, 0, 0);
-      rooms.forEach(({ room }) => (room.group.visible = true));
-      await renderer.compileAsync(scene, camera);
-    },
     dispose() {
+      const textures = new Set<THREE.Texture>([lamps, skyLight, fireLight, aim, ...tile.values(), ...pictures, ...Object.values(skies)]);
       scene.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
+        if (!(o instanceof THREE.Mesh || o instanceof THREE.Points)) return;
         o.geometry.dispose();
-        for (const m of [o.material].flat() as (THREE.Material & { map?: THREE.Texture | null })[]) {
-          m.map?.dispose();
-          m.dispose();
-        }
-      });
-      Object.values(materials).forEach((m) => {
-        for (const v of Object.values(m)) if (v instanceof THREE.Texture) v.dispose();
+        const m = o.material as THREE.Material & { map?: THREE.Texture | null };
+        if (m.map) textures.add(m.map);
         m.dispose();
       });
-      scene.environment?.dispose();
+      textures.forEach((t) => {
+        t.dispose();
+        if (t.image instanceof ImageBitmap) t.image.close();
+      });
+      rooms.forEach((r) => r.probe?.dispose());
+      blank.dispose();
       bloom.dispose();
       composer.dispose();
       renderer.dispose();

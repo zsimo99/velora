@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { startTransition, useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { Eye } from "lucide-react";
 import { NAV_SECTIONS, type ProjectItem } from "@/data/studio";
+import type { AtmosphereMode } from "@/three/materials";
 import { Navbar } from "./layout/Navbar";
 import { Preloader } from "./ui/Preloader";
 import { FloorPlan } from "./house/FloorPlan";
@@ -30,6 +32,8 @@ const ProjectDossierDialog = dynamic(
 export function StudioExperience() {
   const [houseReady, setHouseReady] = useState(false);
   const [place, setPlace] = useState({ chapter: 0, step: 0 });
+  const [atmosphere, setAtmosphere] = useState<AtmosphereMode>("dusk");
+  const [cinema, setCinema] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [contactScope, setContactScope] = useState<string | undefined>(
     undefined
@@ -39,37 +43,77 @@ export function StudioExperience() {
   );
 
   const handleOpenContact = useCallback((scope?: string) => {
+    setCinema(false);
     setContactScope(scope);
     setContactOpen(true);
   }, []);
 
   const handleReady = useCallback(() => setHouseReady(true), []);
   const handleMove = useCallback(
-    (chapter: number, step: number) => setPlace({ chapter, step }),
+    (chapter: number, step: number) => startTransition(() => setPlace({ chapter, step })),
     []
   );
+
+  // Keyboard shortcut: press H to toggle unobstructed 3D cinema view, Escape to restore
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (contactOpen || selectedProject) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === "h" || event.key === "H") {
+        setCinema((prev) => !prev);
+      } else if (event.key === "Escape" && cinema) {
+        setCinema(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [cinema, contactOpen, selectedProject]);
+
   const activeSection = NAV_SECTIONS[place.chapter].id;
 
   return (
-    <>
+    <div
+      data-atmosphere={atmosphere}
+      data-cinema={cinema ? "true" : "false"}
+      className="relative"
+    >
       {/* Subtle Architectural Film Grain */}
       <div aria-hidden="true" className="architectural-grain" />
 
-      {/* Cinematic Intro Curtain */}
+      {/* Split-Aperture Architectural Intro Curtain */}
       <Preloader ready={houseReady} />
 
-      {/* Minimal Custom Cursor (fine pointers, non-reduced-motion only) */}
+      {/* Architectural Brass Reticle Cursor (fine pointers, non-reduced-motion) */}
       <CustomCursor />
 
-      {/* Navigation, and the live plan of the house */}
+      {/* Primary Header & Atmosphere / Cinema Controls */}
       <Navbar
         activeSection={activeSection}
+        chapter={place.chapter}
+        atmosphere={atmosphere}
+        cinema={cinema}
+        onChangeAtmosphere={setAtmosphere}
+        onToggleCinema={() => setCinema((prev) => !prev)}
         onOpenContact={() => handleOpenContact()}
       />
+
+      {/* Interactive Architectural Blueprint Instrument */}
       <FloorPlan chapter={place.chapter} />
 
-      {/* The 3D house, and the text that floats over each room */}
-      <HouseCanvas onReady={handleReady} onMove={handleMove} />
+      {/* The 3D House, Pinned Spec Notes, and Editorial Chapters */}
+      <HouseCanvas
+        atmosphere={atmosphere}
+        onReady={handleReady}
+        onMove={handleMove}
+      />
       <RoomNotes />
       <HouseChapters
         chapter={place.chapter}
@@ -77,6 +121,20 @@ export function StudioExperience() {
         onOpenContact={handleOpenContact}
         onSelectProject={setSelectedProject}
       />
+
+      {/* Subtle floating restore pill while in unobstructed 3D Cinema Mode */}
+      {cinema ? (
+        <button
+          type="button"
+          onClick={() => setCinema(false)}
+          data-cursor="SHOW"
+          className="glass-pill fixed right-5 bottom-6 z-50 inline-flex min-h-11 items-center gap-2.5 rounded-full px-5 font-mono text-xs tracking-[0.18em] text-ivory uppercase transition-colors hover:border-gilt hover:text-gilt cursor-pointer sm:right-10 sm:bottom-9"
+        >
+          <Eye className="h-3.5 w-3.5 text-champagne" aria-hidden="true" />
+          <span>Restore overlay</span>
+          <span className="text-sand/50">· H</span>
+        </button>
+      ) : null}
 
       {/* Native Top-Layer Dialogs (loaded lazily on interaction) */}
       {contactOpen ? (
@@ -95,6 +153,6 @@ export function StudioExperience() {
           onInquire={(scope) => handleOpenContact(scope)}
         />
       ) : null}
-    </>
+    </div>
   );
 }

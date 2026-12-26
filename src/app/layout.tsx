@@ -1,34 +1,49 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit } from "next/font/google";
+import { IBM_Plex_Mono, Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const outfit = Outfit({
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
 });
 
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["300", "400", "500"],
+  variable: "--font-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "VELORA | Architectural Interior Design Studio",
+  title: "VELORA | Architectural Interiors & Living Sanctuaries",
   description:
-    "An architectural interior design studio crafting timeless residences, spatial sanctuaries, and bespoke architectural environments across Zurich, Milan, and New York.",
+    "Monolithic stone, smoked walnut, and calibrated twilight light. An architectural interior design atelier crafting private residences across Zurich, Milan, and New York.",
   keywords: [
-    "luxury interior design studio",
-    "futuristic architectural interiors",
-    "spatial architecture",
-    "bespoke residences",
-    "minimalist luxury architecture",
+    "luxury architectural interiors",
+    "bespoke residential architecture",
+    "minimalist stone interiors",
+    "Zurich Milan New York interior studio",
+    "spatial choreography",
   ],
   openGraph: {
-    title: "VELORA | Architectural Interior Design Studio",
+    title: "VELORA | Architectural Interiors & Living Sanctuaries",
     description:
-      "We design timeless interiors that blend architectural stillness, materiality, and human comfort.",
+      "Spaces shaped by quiet light — monolithic stone, smoked timber, and calibrated dusk architecture.",
     type: "website",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0A0908",
+  themeColor: "#090807",
   colorScheme: "dark",
 };
 
@@ -40,9 +55,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${outfit.variable} dark scroll-smooth`}
+      className={`${instrumentSerif.variable} ${plusJakartaSans.variable} ${ibmPlexMono.variable} dark scroll-smooth`}
     >
-      <body className="min-h-screen bg-obsidian text-ivory font-sans antialiased selection:bg-champagne/25 selection:text-ivory overflow-x-clip">
+      <body className="min-h-screen bg-obsidian text-ivory font-sans antialiased selection:bg-champagne/30 selection:text-ivory overflow-x-clip">
         <a
           href="#main-content"
           className="visually-hidden fixed top-4 left-4 z-[200] rounded-full bg-ivory px-5 py-2.5 text-sm font-medium text-obsidian shadow-lg"

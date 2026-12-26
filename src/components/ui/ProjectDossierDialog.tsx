@@ -80,16 +80,16 @@ export function ProjectDossierDialog({
       ref={dialogRef}
       aria-labelledby={titleId}
       {...({ closedby: "any" } as Record<string, string>)}
-      className="velora-dialog rounded-sm"
+      className="velora-dialog rounded-md"
     >
       {project ? (
-        <div className="relative bg-[#100E0C]">
+        <div className="relative bg-[#0E0C0A]">
           <button
             type="button"
             autoFocus
             onClick={() => dialogRef.current?.close()}
-            aria-label="Close project dossier"
-            className="absolute top-5 right-5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-ivory/25 bg-obsidian/70 text-ivory backdrop-blur-md transition-colors hover:border-champagne hover:bg-obsidian cursor-pointer"
+            aria-label="Close commission dossier"
+            className="absolute top-5 right-5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-champagne/30 bg-obsidian/75 text-ivory backdrop-blur-md transition-colors hover:border-gilt hover:bg-obsidian cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -99,72 +99,83 @@ export function ProjectDossierDialog({
               src={project.image}
               alt={project.imageAlt}
               fill
-              sizes="(max-width: 768px) 92vw, 896px"
+              sizes="(max-width: 768px) 92vw, 960px"
               className="object-cover"
               quality={85}
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-[#100E0C] via-transparent to-obsidian/35"
+              className="absolute inset-0 bg-gradient-to-t from-[#0E0C0A] via-[#0E0C0A]/25 to-obsidian/45"
             />
-            <div className="absolute bottom-6 left-7 right-7 flex flex-wrap items-end justify-between gap-4">
+            <div className="absolute right-7 bottom-6 left-7 flex flex-wrap items-end justify-between gap-4 sm:right-10 sm:left-10">
               <div>
-                <span className="text-[15px] text-champagne">
-                  {project.category}
-                </span>
+                <p className="eyebrow">
+                  Commission {project.index} · {project.category}
+                </p>
                 <h1
                   id={titleId}
-                  className="mt-1.5 font-light text-3xl sm:text-5xl text-ivory"
+                  className="mt-2 font-display text-4xl leading-none text-ivory sm:text-6xl"
                 >
-                  {project.title}
+                  {project.titlePrefix}{" "}
+                  <em className="editorial-italic">{project.titleEmphasis}</em>
                 </h1>
               </div>
-              <span className="font-light text-2xl text-sand/90">
-                {project.year}
-              </span>
+              <div className="text-right">
+                <span className="block font-mono text-[0.65rem] tracking-[0.18em] text-sand/75 uppercase">
+                  {project.coordinates}
+                </span>
+                <span className="font-display italic text-3xl leading-none text-gilt">
+                  {project.year}
+                </span>
+              </div>
             </div>
           </div>
 
           <div className="grid gap-8 p-7 sm:grid-cols-12 sm:p-10">
-            <div className="space-y-5 sm:col-span-7">
-              <p className="text-base leading-relaxed text-sand/85 sm:text-base">
+            <div className="space-y-6 sm:col-span-7">
+              <p className="text-base leading-relaxed text-sand/88">
                 {project.summary}
               </p>
 
-              <blockquote className="border-l border-champagne/40 pl-4 font-light text-xl leading-snug text-ivory/90">
+              <blockquote className="border-l-2 border-champagne/55 pl-5 font-display italic text-2xl leading-snug text-ivory/95">
                 &ldquo;{project.architectNote}&rdquo;
               </blockquote>
             </div>
 
-            <div className="space-y-6 sm:col-span-5 sm:border-l sm:border-sand/12 sm:pl-8">
-              <dl className="grid grid-cols-2 gap-4 text-[15px]">
+            <div className="space-y-6 sm:col-span-5 sm:border-l sm:border-champagne/15 sm:pl-8">
+              <dl className="grid grid-cols-2 gap-4">
                 <div>
-                  <dt className="flex items-center gap-1.5 text-sand/80">
+                  <dt className="spec-label flex items-center gap-1.5">
                     <MapPin className="h-3 w-3 text-champagne" aria-hidden="true" />
                     Location
                   </dt>
-                  <dd className="mt-1.5 text-base text-ivory">{project.location}</dd>
+                  <dd className="mt-1.5 text-sm text-ivory">{project.location}</dd>
                 </div>
                 <div>
-                  <dt className="flex items-center gap-1.5 text-sand/80">
+                  <dt className="spec-label flex items-center gap-1.5">
                     <Maximize2 className="h-3 w-3 text-champagne" aria-hidden="true" />
-                    Size
+                    Footprint
                   </dt>
-                  <dd className="mt-1.5 text-base text-ivory">{project.area}</dd>
+                  <dd className="mt-1.5 font-mono text-sm text-ivory">
+                    {project.area}
+                  </dd>
                 </div>
               </dl>
 
               <div>
-                <p className="text-[15px] text-sand/80">
-                  Materials
-                </p>
+                <p className="spec-label">Material Palette</p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
-                  {project.materials.map((material) => (
+                  {project.swatches.map((swatch) => (
                     <span
-                      key={material}
-                      className="rounded-full border border-sand/15 bg-charcoal/80 px-3 py-1 text-[15px] text-sand/85"
+                      key={swatch.name}
+                      className="inline-flex items-center gap-2 rounded-full border border-champagne/20 bg-charcoal/90 px-3 py-1 font-mono text-[0.66rem] tracking-[0.12em] text-sand/90 uppercase"
                     >
-                      {material}
+                      <span
+                        aria-hidden="true"
+                        className="h-2.5 w-2.5 rounded-full border border-ivory/30"
+                        style={{ backgroundColor: swatch.tone }}
+                      />
+                      {swatch.name}
                     </span>
                   ))}
                 </div>
@@ -177,10 +188,10 @@ export function ProjectDossierDialog({
                   dialogRef.current?.close();
                   onInquire(category);
                 }}
-                className="group inline-flex w-full items-center justify-center gap-2 rounded-full border border-champagne/45 bg-champagne/10 px-6 py-3 text-[15px] text-ivory transition-colors hover:bg-champagne hover:text-obsidian cursor-pointer"
+                className="group inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-ivory px-6 font-mono text-xs font-medium tracking-[0.18em] text-obsidian uppercase transition-colors hover:bg-gilt cursor-pointer"
               >
-                <span>Ask for something similar</span>
-                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <span>Commission Similar Work</span>
+                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -189,4 +200,3 @@ export function ProjectDossierDialog({
     </dialog>
   );
 }
-

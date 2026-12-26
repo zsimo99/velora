@@ -5,7 +5,7 @@ interface BrandMarkProps {
 }
 
 /**
- * Minimal geometric architectural emblem inspired by curved stone vaults and fluted forms.
+ * Architectural stepped-portal monogram echoing the triple-halo travertine arch inside the 3D house.
  */
 export function BrandMark({ className = "h-6 w-6" }: BrandMarkProps) {
   return (
@@ -15,22 +15,35 @@ export function BrandMark({ className = "h-6 w-6" }: BrandMarkProps) {
       aria-hidden="true"
       className={className}
     >
+      {/* Outer travertine arch portal */}
       <path
-        d="M16 3C11.8 6.8 9.2 11.7 9.2 17.3C9.2 21.8 12.1 25.4 16 28.5C19.9 25.4 22.8 21.8 22.8 17.3C22.8 11.7 20.2 6.8 16 3Z"
-        fill="currentColor"
-        fillOpacity="0.92"
+        d="M5 27V15C5 8.92487 9.92487 4 16 4C22.0751 4 27 8.92487 27 15V27"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="square"
+      />
+      {/* Stepped inner halo arch */}
+      <path
+        d="M9.5 27V15.5C9.5 11.9101 12.4101 9 16 9C19.5899 9 22.5 11.9101 22.5 15.5V27"
+        stroke="currentColor"
+        strokeOpacity="0.62"
+        strokeWidth="1.2"
+        strokeLinecap="square"
+      />
+      {/* Architectural V keystone & threshold line */}
+      <path
+        d="M12.75 15.5L16 23L19.25 15.5"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
       <path
-        d="M5.5 11.8C5.2 18.6 8.9 24.4 15.2 27.9C11.1 23.8 9.2 19.6 9.8 14.3C8.5 13.1 7.1 12.3 5.5 11.8Z"
-        fill="currentColor"
-        fillOpacity="0.52"
-      />
-      <path
-        d="M26.5 11.8C24.9 12.3 23.5 13.1 22.2 14.3C22.8 19.6 20.9 23.8 16.8 27.9C23.1 24.4 26.8 18.6 26.5 11.8Z"
-        fill="currentColor"
-        fillOpacity="0.52"
+        d="M3.5 27H28.5"
+        stroke="currentColor"
+        strokeOpacity="0.45"
+        strokeWidth="1.2"
       />
     </svg>
   );
 }
-
