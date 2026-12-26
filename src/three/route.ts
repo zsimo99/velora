@@ -8,12 +8,22 @@
 
 /** Scroll height of each chapter and how long its text stays, both in screens. */
 export const CHAPTERS = [
-  { id: "hero", room: "Living room", height: 3, hold: 0.45 },
-  { id: "about", room: "Dining room", height: 3.4, hold: 0.9 },
-  { id: "services", room: "Kitchen", height: 3.6, hold: 1.1 },
-  { id: "projects", room: "Gallery", height: 7, hold: 5 },
-  { id: "process", room: "Arch room", height: 5, hold: 3.2 },
-  { id: "contact", room: "Terrace", height: 2, hold: 1 },
+  { id: "hero", room: "Living room", topic: "Welcome", height: 2.5, hold: 0.45, steps: 1 },
+  { id: "about", room: "Dining room", topic: "About us", height: 3.2, hold: 1.7, steps: 2 },
+  { id: "services", room: "Kitchen", topic: "Services", height: 3.8, hold: 2.4, steps: 3 },
+  { id: "projects", room: "Gallery", topic: "Projects", height: 5.6, hold: 4.2, steps: 4 },
+  { id: "process", room: "Studio", topic: "How we work", height: 4.6, hold: 3.4, steps: 4 },
+  { id: "contact", room: "Terrace", topic: "Contact", height: 1.8, hold: 0.8, steps: 1 },
+] as const;
+
+/** Room outlines for the floor plan: [x0, z0, x1, z1], in chapter order. */
+export const FOOTPRINTS = [
+  [-6, -12, 6, 2],
+  [-18, -13, -6, -3],
+  [-18, -3, -8, 7],
+  [-36, -0.9, -18, 4.5],
+  [-48, -4.2, -36, 7.8],
+  [-63, -8.8, -48, 8.8],
 ] as const;
 
 export const EYE = 1.6;
@@ -77,32 +87,32 @@ const KEYS: number[][] = [
   [0.84, -6, 1.6, -8.4, 88, -1],
   // Dining room
   [1, -7.6, 1.6, -7.7, 80, -2],
-  [1.28, -8.5, 1.6, -7, 79, -2],
-  [1.58, -11.6, 1.58, -5.4, 108, -3],
-  [1.76, -13.9, 1.58, -4.5, 160, -2],
-  [1.86, -14.2, 1.6, -3, 180, -1],
+  [1.5, -8.5, 1.6, -7, 79, -2],
+  [1.7, -11.6, 1.58, -5.4, 108, -3],
+  [1.83, -13.9, 1.58, -4.5, 160, -2],
+  [1.9, -14.2, 1.6, -3, 180, -1],
   // Kitchen
   [2, -14.5, 1.62, -1.7, 194, -4],
-  [2.32, -14.7, 1.62, -0.9, 191, -4],
-  [2.6, -15.4, 1.6, 0.8, 150, -3],
-  [2.78, -16.8, 1.6, 1.75, 98, -1],
-  [2.87, -18, 1.6, 1.8, 90, 0],
+  [2.6, -14.7, 1.62, -0.9, 191, -4],
+  [2.76, -15.4, 1.6, 0.8, 150, -3],
+  [2.87, -16.8, 1.6, 1.75, 98, -1],
+  [2.93, -18, 1.6, 1.8, 90, 0],
   // Gallery hall: swings from picture to picture
-  [3, -19.4, 1.6, 2.7, 46, 0],
-  [3.12, -19.7, 1.6, 2.9, 40, 0],
-  [3.23, -23, 1.6, 0.9, 136, 0],
-  [3.3, -23.4, 1.6, 0.7, 149, 0],
-  [3.41, -26.7, 1.6, 2.7, 44, 0],
-  [3.48, -27.1, 1.6, 2.9, 38, 0],
-  [3.59, -30.4, 1.6, 0.9, 136, 0],
-  [3.68, -30.8, 1.6, 0.7, 149, 0],
-  [3.84, -34.4, 1.6, 1.7, 94, 0],
-  [3.9, -36, 1.6, 1.8, 90, 0],
+  [3.01, -19.4, 1.6, 2.7, 46, 0],
+  [3.14, -19.7, 1.6, 2.9, 40, 0],
+  [3.24, -23, 1.6, 0.9, 136, 0],
+  [3.33, -23.4, 1.6, 0.7, 149, 0],
+  [3.43, -26.7, 1.6, 2.7, 44, 0],
+  [3.52, -27.1, 1.6, 2.9, 38, 0],
+  [3.62, -30.4, 1.6, 0.9, 136, 0],
+  [3.72, -30.8, 1.6, 0.7, 149, 0],
+  [3.87, -34.4, 1.6, 1.7, 94, 0],
+  [3.92, -36, 1.6, 1.8, 90, 0],
   // Arch room, then out through the arch
   [4, -37.4, 1.6, 2.2, 82, 1],
-  [4.6, -41.4, 1.6, 1.4, 84, 1],
-  [4.8, -45, 1.6, 0.3, 90, 1],
-  [4.9, -48, 1.62, 0, 90, 1],
+  [4.72, -41.4, 1.6, 1.4, 84, 1],
+  [4.86, -45, 1.6, 0.3, 90, 1],
+  [4.92, -48, 1.62, 0, 90, 1],
   // Terrace
   [5, -50, 1.68, 0.3, 88, 1],
   [5.5, -52.6, 1.75, 0.3, 90, 2],
@@ -158,9 +168,13 @@ export function chapterOpacity(index: number, progress: number): number {
   return fadeIn * (isLast ? 1 : 1 - smooth(hold, hold + 0.35, screens));
 }
 
-/** Which of `count` steps is showing while a chapter's text is held. */
-export function stepAt(index: number, progress: number, count: number): number {
-  const { height, hold } = CHAPTERS[index];
+/** Which step is showing while a chapter's text is held. */
+export function stepAt(index: number, progress: number): number {
+  const { height, hold, steps } = CHAPTERS[index];
   const t = ((progress - index) * height) / hold;
-  return Math.min(count - 1, Math.max(0, Math.floor(t * count)));
+  return Math.min(steps - 1, Math.max(0, Math.floor(t * steps)));
 }
+
+/** Fades something in and out between two points on the route. */
+export const windowOpacity = (from: number, to: number, progress: number) =>
+  smooth(from, from + 0.04, progress) * (1 - smooth(to - 0.04, to, progress));

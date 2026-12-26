@@ -76,6 +76,8 @@ class LightPool<L extends THREE.PointLight | THREE.SpotLight> {
 
 export interface Stage {
   render(progress: number, time: number, lookX: number, lookY: number): void;
+  /** Screen position of a point in the house, or null when it is out of view. */
+  project(point: readonly [number, number, number]): [number, number] | null;
   resize(width: number, height: number): void;
   compile(): Promise<void>;
   dispose(): void;
@@ -175,6 +177,7 @@ export function createStage(canvas: HTMLCanvasElement, photos: string[], light: 
   };
 
   const focus = new THREE.Vector3();
+  const probe = new THREE.Vector3();
   let shown = "";
 
   const pose = (progress: number, time: number, lookX: number, lookY: number) => {
@@ -189,6 +192,7 @@ export function createStage(canvas: HTMLCanvasElement, photos: string[], light: 
       room.group.visible = progress >= from && progress <= to;
       visible += room.group.visible ? "1" : "0";
       room.flames.forEach((f) => (f.uniforms.time.value = time));
+      room.signs.forEach((s) => (s.material.opacity = 1 - smoothstep(s.position.distanceTo(camera.position), 6, 7.8)));
     });
     camera.getWorldDirection(focus).multiplyScalar(4).add(camera.position);
     const flicker = 1 + Math.sin(time * 9.7) * 0.07 + Math.sin(time * 23.1) * 0.05;
@@ -202,6 +206,11 @@ export function createStage(canvas: HTMLCanvasElement, photos: string[], light: 
       if (time > 0) watchSpeed(time);
       pose(progress, time, lookX, lookY);
       composer.render();
+    },
+    project(point) {
+      probe.set(...point).project(camera);
+      if (probe.z > 1 || Math.abs(probe.x) > 1 || Math.abs(probe.y) > 1) return null;
+      return [((probe.x + 1) / 2) * size[0], ((1 - probe.y) / 2) * size[1]];
     },
     resize(width, height) {
       size = [width, height];

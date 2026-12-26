@@ -240,7 +240,7 @@ export const PROCESS_PHASES: ProcessPhase[] = [
     description:
       "From structural realization to final twilight lighting calibration and bespoke styling, our directors shepherd the site until every threshold feels calm, effortless, and timeless.",
     deliverables: ["On-Site Art Direction", "Artisan Installation", "Twilight Lighting Calibration"],
-    duration: "Handover & Curation",
+    duration: "Until you move in",
     tone: "#0B0A09",
     image: "/images/process-build.jpg",
     imageAlt:

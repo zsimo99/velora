@@ -59,7 +59,7 @@ export function MagneticButton(props: MagneticButtonProps) {
   return (
     <motion.div
       ref={containerRef}
-      style={prefersReducedMotion ? undefined : { x: springX, y: springY }}
+      style={{ x: springX, y: springY }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       className="inline-flex"

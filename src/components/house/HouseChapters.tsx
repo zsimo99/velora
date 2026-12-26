@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { ArrowRight, ArrowUp, ArrowUpRight, Box, Flower2, Layers } from "lucide-react";
+import { Box, Flower2, Layers } from "lucide-react";
+import { PRINCIPLES } from "@/data/house";
 import {
   HERO_STATS,
   PROCESS_PHASES,
@@ -12,6 +13,7 @@ import {
 } from "@/data/studio";
 import { CHAPTERS } from "@/three/route";
 import { MagneticButton } from "../ui/MagneticButton";
+import { walkTo } from "./scroll";
 
 interface HouseChaptersProps {
   chapter: number;
@@ -21,31 +23,21 @@ interface HouseChaptersProps {
 }
 
 const SERVICE_ICONS = { compass: Box, layers: Layers, sparkles: Flower2 };
-const HEADING = "font-serif font-light leading-[1.02] tracking-[-0.015em] text-ivory text-shadow-house";
+/** "Volume & Acoustic Proportions, 3D Studies" reads as a sentence, not a list of titles. */
+const inSentence = (items: string[]) =>
+  items.join(", ").replace(/\b[A-Z][a-z]+/g, (word) => word.toLowerCase()).replaceAll("&", "and");
 const PILL =
-  "glass-pill rounded-full px-6 py-3.5 text-sm text-ivory hover:border-champagne/60 hover:bg-champagne/10";
+  "glass-pill min-h-12 whitespace-nowrap rounded-full px-7 text-base text-ivory hover:border-ivory/70 hover:bg-ivory/10";
+const SOLID = "min-h-14 whitespace-nowrap rounded-full bg-ivory px-9 text-lg text-obsidian hover:bg-champagne";
 
-const goTo = (id: string) =>
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-
-/** One stop on the walk: a tall scroll area whose text stays put while the camera moves. */
-function Chapter({
-  index,
-  label,
-  className = "",
-  children,
-}: {
-  index: number;
-  label: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  const { id, height } = CHAPTERS[index];
+/** One stop on the walk: a tall scroll area whose content stays put while the camera moves. */
+function Chapter({ index, children }: { index: number; children: React.ReactNode }) {
+  const { id, height, room, topic } = CHAPTERS[index];
   return (
-    <section id={id} aria-label={label} className="relative" style={{ height: `${height * 100}svh` }}>
+    <section id={id} aria-label={`${room}: ${topic}`} className="relative" style={{ height: `${height * 100}svh` }}>
       <div
         data-chapter-text
-        className={`sticky top-0 mx-auto flex h-svh w-full max-w-[1440px] flex-col px-6 pt-28 pb-10 sm:px-10 lg:px-14 lg:pr-28 ${className}`}
+        className="page-x sticky top-0 flex h-svh w-full flex-col justify-end pt-24 pb-7 sm:justify-between sm:pt-28 sm:pb-11"
       >
         {children}
       </div>
@@ -54,223 +46,197 @@ function Chapter({
 }
 
 export function HouseChapters({ chapter, step, onOpenContact, onSelectProject }: HouseChaptersProps) {
-  const project = PROJECTS[chapter === 3 ? step : chapter > 3 ? PROJECTS.length - 1 : 0];
-  const phase = chapter === 4 ? step : chapter > 4 ? PROCESS_PHASES.length - 1 : 0;
-
-  const goToProject = (i: number) => {
-    const section = document.getElementById("projects");
-    if (!section) return;
-    const { hold } = CHAPTERS[3];
-    const screens = ((i + 0.6) / PROJECTS.length) * hold;
-    window.scrollTo({ top: section.offsetTop + screens * window.innerHeight, behavior: "smooth" });
-  };
+  // Rooms behind the visitor rest on their last step, rooms ahead on their first
+  const stepIn = (i: number) => (chapter === i ? step : chapter > i ? CHAPTERS[i].steps - 1 : 0);
+  const beat = stepIn(1);
+  const service = stepIn(2);
+  const project = PROJECTS[stepIn(3)];
+  const phase = stepIn(4);
 
   return (
     <main id="main-content" tabIndex={-1} className="relative z-10 outline-none">
-      <Chapter index={0} label="Living room: welcome" className="justify-between">
-        <div className="mt-auto mb-9 max-w-xl sm:my-auto">
-          <h1 className={`${HEADING} text-[clamp(3.4rem,7vw,6.6rem)]`}>
-            Interior
-            <br />
-            Design Studio
-          </h1>
-          <p className="mt-6 max-w-sm text-base leading-relaxed text-sand/90">
-            We design timeless interiors that blend aesthetics, comfort, and function.
-          </p>
-          <div className="mt-9">
-            <MagneticButton onClick={() => goTo("projects")} cursorLabel="Projects" className={PILL}>
-              <span>Explore Projects</span>
-              <ArrowUpRight className="h-4 w-4 text-champagne" aria-hidden="true" />
+      <Chapter index={0}>
+        <h1 className="display-xl">
+          Interior
+          <br />
+          Design Studio
+        </h1>
+        <div className="mt-6 flex flex-col gap-7 sm:mt-0 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:gap-10">
+            <p className="lede max-w-[21em]">
+              We design timeless interiors that blend aesthetics, comfort, and function.
+            </p>
+            <MagneticButton onClick={() => walkTo(3)} cursorLabel="Gallery" className={PILL}>
+              See our projects
             </MagneticButton>
           </div>
-        </div>
-        <div className="flex items-end justify-between gap-6">
-          <dl className="flex items-center gap-5 sm:gap-9">
+          <dl className="flex gap-8 sm:gap-10">
             {HERO_STATS.map((stat) => (
-              <div key={stat.label} className="flex flex-col border-sand/20 not-first:border-l not-first:pl-5 sm:not-first:pl-9">
-                <dt className="text-xs text-sand/75">{stat.label}</dt>
-                <dd className="order-first text-xl font-medium text-ivory">{stat.value}</dd>
+              <div key={stat.label} className="flex flex-col">
+                <dt className="text-[15px] text-sand">{stat.label}</dt>
+                <dd className="order-first font-light text-4xl leading-none text-ivory lg:text-5xl">{stat.value}</dd>
               </div>
             ))}
           </dl>
-          <button
-            type="button"
-            onClick={() => goTo("about")}
-            className="hidden cursor-pointer flex-col items-center gap-3 text-xs text-sand/85 hover:text-ivory sm:flex"
-          >
-            <span className="flex h-10 w-6 justify-center rounded-full border border-sand/45 p-1.5">
-              <span className="scroll-bead h-2 w-1 rounded-full bg-champagne" />
-            </span>
-            Scroll to walk in
-          </button>
         </div>
       </Chapter>
 
-      <Chapter index={1} label="Dining room: about us" className="justify-end sm:justify-center">
-        <div className="max-w-md">
-          <p className="text-sm text-champagne">About us</p>
-          <h2 className={`${HEADING} mt-4 text-[clamp(2.6rem,4.8vw,4.5rem)]`}>
-            Designing Spaces for Better Living
-          </h2>
-          <p className="mt-6 text-base leading-relaxed text-sand/90">
-            We create interior spaces that reflect your personality, enhance well-being, and bring
-            everyday life to a higher level.
-          </p>
-          <div className="mt-8">
-            <MagneticButton
-              onClick={() => goTo("services")}
-              aria-label="Walk on to our services"
-              cursorLabel="Kitchen"
-              className="glass-pill h-14 w-14 rounded-full text-ivory hover:border-champagne/60"
-            >
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </MagneticButton>
+      <Chapter index={1}>
+        <h2 className="display-l max-w-[9em]">Designing Spaces for Better Living</h2>
+        <div className="beats mt-6 sm:mt-0">
+          <div className={`beat ${beat === 0 ? "is-on" : ""}`} aria-hidden={beat !== 0} inert={beat !== 0}>
+            <div className="flex flex-col items-start gap-7 lg:flex-row lg:items-end lg:justify-between">
+              <p className="lede max-w-[31em]">
+                We create interior spaces that reflect your personality, enhance well-being, and bring
+                everyday life to a higher level.
+              </p>
+              <MagneticButton onClick={() => walkTo(4)} cursorLabel="Studio" className={PILL}>
+                How we work
+              </MagneticButton>
+            </div>
+          </div>
+          <div className={`beat ${beat === 1 ? "is-on" : ""}`} aria-hidden={beat !== 1}>
+            <ul className="grid gap-4 sm:grid-cols-3 sm:gap-10" role="list">
+              {PRINCIPLES.map((p) => (
+                <li key={p.title}>
+                  <h3 className="display-s">{p.title}</h3>
+                  <p className="body mt-1.5 sm:mt-3">{p.text}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </Chapter>
 
-      <Chapter index={2} label="Kitchen: our services" className="justify-between gap-6 max-sm:pt-24">
-        <div className="text-center">
-          <p className="text-sm text-champagne">Our services</p>
-          <h2 className={`${HEADING} mt-3 text-[clamp(2.2rem,4.2vw,4rem)]`}>Full-Service Interior Design</h2>
-        </div>
-        <ul className="grid gap-3 sm:grid-cols-3 sm:gap-5" role="list">
-          {SERVICES.map((service, i) => {
-            const Icon = SERVICE_ICONS[service.icon];
+      <Chapter index={2}>
+        <h2 className="display-l max-w-[8em]">Full-Service Interior Design</h2>
+        <ul className="mt-6 flex flex-col gap-2.5 sm:mt-0 sm:flex-row sm:items-end sm:gap-4" role="list">
+          {SERVICES.map((s, i) => {
+            const Icon = SERVICE_ICONS[s.icon];
+            const on = i === service;
             return (
-              <li
-                key={service.id}
-                className={`service-card ${chapter >= 2 ? "is-shown" : ""}`}
-                style={{ transitionDelay: `${i * 130}ms` }}
-              >
-                <button
-                  type="button"
-                  onClick={() => onOpenContact(service.title)}
-                  data-cursor="Inquire"
-                  className="glass-card flex h-full w-full cursor-pointer items-center gap-4 rounded-2xl p-4 text-left sm:flex-col sm:p-7 sm:text-center"
-                >
-                  <Icon className="h-7 w-7 shrink-0 text-ivory" strokeWidth={1.2} aria-hidden="true" />
-                  <span>
-                    <span className="block text-base font-medium text-ivory">{service.title}</span>
-                    <span className="mt-1.5 block text-sm leading-relaxed text-sand/85">{service.tagline}</span>
-                  </span>
-                </button>
+              <li key={s.id} className={`service-panel ${on ? "is-on" : ""}`}>
+                <h3>
+                  <button
+                    type="button"
+                    onClick={() => walkTo(2, i)}
+                    aria-expanded={on}
+                    className="flex w-full cursor-pointer items-center gap-4 p-5 text-left sm:p-7"
+                  >
+                    <Icon className="h-7 w-7 shrink-0" strokeWidth={1.2} aria-hidden="true" />
+                    <span className="text-xl leading-tight lg:text-2xl">{s.title}</span>
+                  </button>
+                </h3>
+                <div className="service-body" inert={!on}>
+                  <div className="overflow-hidden">
+                    <div className="service-copy px-5 pb-5 sm:px-7 sm:pb-7">
+                      <p className="body max-w-[34em]">{s.tagline}</p>
+                      <p className="body mt-3 hidden max-w-[34em] text-sand/85 lg:block">You get: {inSentence(s.deliverables)}.</p>
+                      <button
+                        type="button"
+                        onClick={() => onOpenContact(s.title)}
+                        className="mt-4 cursor-pointer py-1 text-base text-ivory underline decoration-ivory/40 underline-offset-[6px] hover:decoration-ivory"
+                      >
+                        Ask about {s.title.toLowerCase()}
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </li>
             );
           })}
         </ul>
       </Chapter>
 
-      <Chapter index={3} label="Gallery: selected projects" className="justify-end">
+      <Chapter index={3}>
         <h2 className="sr-only">Selected projects</h2>
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div key={project.id} className="step-in max-w-lg" aria-live="polite">
-            <p className="text-sm text-champagne">
-              {project.location}, {project.year}
-            </p>
-            <h3 className={`${HEADING} mt-2 text-[clamp(2.4rem,4.4vw,4.2rem)]`}>{project.title}</h3>
-            <div className="mt-6">
+        <div className="mt-auto">
+          <div key={project.id} className="step-in" aria-live="polite">
+            <h3 className="display-l">{project.title}</h3>
+            <div className="mt-4 grid gap-5 sm:mt-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_auto] lg:items-end lg:gap-14">
+              <p className="body max-lg:line-clamp-3">{project.summary}</p>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-base">
+                <dt className="text-sand/75">Place</dt>
+                <dd className="text-ivory">{project.location}, {project.year}</dd>
+                <dt className="text-sand/75">Size</dt>
+                <dd className="text-ivory">{project.area}</dd>
+                <dt className="text-sand/75 max-sm:hidden">Materials</dt>
+                <dd className="text-ivory max-sm:hidden">{project.materials.slice(0, 3).join(", ")}</dd>
+              </dl>
               <MagneticButton onClick={() => onSelectProject(project)} cursorLabel="Open" className={PILL}>
-                <span>View project</span>
-                <ArrowUpRight className="h-4 w-4 text-champagne" aria-hidden="true" />
+                View project
               </MagneticButton>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="mt-6 grid grid-cols-4 gap-2 sm:mt-8 sm:gap-4">
             {PROJECTS.map((p, i) => (
               <button
                 key={p.id}
                 type="button"
-                onClick={() => goToProject(i)}
+                onClick={() => walkTo(3, i)}
                 aria-label={`Walk to ${p.title}`}
                 aria-current={p.id === project.id ? "true" : undefined}
-                className="group cursor-pointer py-3"
+                className={`step-tab ${p.id === project.id ? "is-on" : ""}`}
               >
-                <span
-                  className={`block h-0.5 w-10 transition-colors duration-300 ${
-                    p.id === project.id ? "bg-ivory" : "bg-sand/30 group-hover:bg-sand/70"
-                  }`}
-                />
+                <span className="max-lg:sr-only">{p.title}</span>
               </button>
             ))}
           </div>
         </div>
       </Chapter>
 
-      <Chapter index={4} label="Arch room: our process" className="justify-end sm:justify-center">
-        <div className="max-w-sm">
-          <p className="text-sm text-champagne">Our process</p>
-          <h2 className={`${HEADING} mt-4 text-[clamp(2.4rem,4.4vw,4.2rem)]`}>From first visit to handover</h2>
-          <ol className="mt-8 space-y-1" role="list">
-            {PROCESS_PHASES.map((p, i) => (
-              <li
-                key={p.id}
-                aria-current={i === phase ? "step" : undefined}
-                className={`border-l pl-5 transition-colors duration-500 ${
-                  i === phase ? "border-champagne" : "border-sand/20"
-                }`}
-              >
-                <h3
-                  className={`py-1.5 text-lg transition-colors duration-500 ${
-                    i === phase ? "text-ivory" : "text-sand/65"
-                  }`}
-                >
-                  {p.title}
-                </h3>
-                <div className={`step-body ${i === phase ? "is-open" : ""}`}>
-                  <p className="overflow-hidden text-sm leading-relaxed text-sand/90">
-                    {p.subtitle}. {p.deliverables.join(", ")}.
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
+      <Chapter index={4}>
+        <h2 className="display-l max-w-[7em]">From first visit to handover</h2>
+        <ol className="mt-6 grid gap-1 sm:mt-0 sm:grid-cols-4 sm:gap-6" role="list">
+          {PROCESS_PHASES.map((p, i) => (
+            <li key={p.id} aria-current={i === phase ? "step" : undefined} className={`phase ${i === phase ? "is-on" : ""} ${i < phase ? "is-past" : ""}`}>
+              <h3>
+                <button type="button" onClick={() => walkTo(4, i)} className="flex w-full cursor-pointer items-baseline justify-between gap-3 py-2 text-left sm:block sm:pt-5">
+                  <span className="display-s block">
+                    {i + 1}. {p.title}
+                  </span>
+                  <span className="block text-[15px] text-sand sm:mt-1">{p.duration.replace(/Weeks 0?(\d+) — 0?(\d+)/, "Weeks $1 to $2")}</span>
+                </button>
+              </h3>
+              <p className="phase-copy body">
+                {p.subtitle}. You get: {inSentence(p.deliverables)}.
+              </p>
+            </li>
+          ))}
+        </ol>
       </Chapter>
 
-      <Chapter index={5} label="Terrace: contact" className="justify-between">
-        <div className="my-auto max-w-xl">
-          <h2 className={`${HEADING} text-[clamp(3rem,6.4vw,6rem)]`}>
-            Let&apos;s Design
-            <br />
-            Your Space
-          </h2>
-          <p className="mt-6 max-w-sm text-base leading-relaxed text-sand/90">
-            Tell us about your home, and we will walk through it together.
-          </p>
-          <div className="mt-9 flex flex-wrap items-center gap-4">
-            <MagneticButton
-              onClick={() => onOpenContact()}
-              cursorLabel="Begin"
-              className="rounded-full bg-ivory px-8 py-4 text-sm font-medium text-obsidian hover:bg-champagne"
-            >
-              <span>Start a project</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      <Chapter index={5}>
+        <h2 className="display-xl">
+          Let&apos;s Design
+          <br />
+          Your Space
+        </h2>
+        <div className="mt-6 sm:mt-0">
+          <div className="flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:gap-10">
+            <MagneticButton onClick={() => onOpenContact()} cursorLabel="Write" className={SOLID}>
+              Start a project
             </MagneticButton>
-            <a href={`mailto:${STUDIO_CONTACT.email}`} className="py-3 text-sm text-ivory underline decoration-sand/40 underline-offset-4 hover:decoration-champagne">
-              {STUDIO_CONTACT.email}
-            </a>
+            <p className="lede max-w-[24em]">Tell us about your home, and we will walk through it together.</p>
           </div>
+          <footer className="mt-7 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 text-base text-sand sm:mt-12">
+            <p className="leading-relaxed">
+              <a href={`mailto:${STUDIO_CONTACT.email}`} className="block text-ivory hover:underline">{STUDIO_CONTACT.email}</a>
+              <a href={`tel:${STUDIO_CONTACT.phone.replace(/\s+/g, "")}`} className="block hover:text-ivory">{STUDIO_CONTACT.phone}</a>
+            </p>
+            <p className="max-sm:hidden">Studios in {STUDIO_CONTACT.studios.slice(0, 2).join(", ")} and {STUDIO_CONTACT.studios[2]}</p>
+            <ul className="flex flex-wrap gap-x-5" role="list">
+              {STUDIO_CONTACT.socials.map((s) => (
+                <li key={s.label}>
+                  <a href={s.href} target="_blank" rel="noreferrer" className="inline-block py-1 hover:text-ivory">{s.label}</a>
+                </li>
+              ))}
+            </ul>
+            <button type="button" onClick={() => walkTo(0)} className="cursor-pointer py-1 hover:text-ivory">
+              Walk back to the entrance
+            </button>
+          </footer>
         </div>
-        <footer className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-sand/20 pt-5 text-sm text-sand/85">
-          <a href={`tel:${STUDIO_CONTACT.phone.replace(/\s+/g, "")}`} className="py-1 hover:text-ivory">
-            {STUDIO_CONTACT.phone}
-          </a>
-          <span>{STUDIO_CONTACT.studios.join(", ")}</span>
-          <ul className="flex flex-wrap gap-x-5" role="list">
-            {STUDIO_CONTACT.socials.map((s) => (
-              <li key={s.label}>
-                <a href={s.href} target="_blank" rel="noreferrer" className="inline-block py-1 hover:text-ivory">
-                  {s.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-          <button type="button" onClick={() => goTo("hero")} className="inline-flex cursor-pointer items-center gap-2 py-1 hover:text-ivory">
-            Walk back to the start
-            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </footer>
       </Chapter>
     </main>
   );

@@ -8,7 +8,7 @@ const at = (cx: number, cz: number, r: number, degrees: number) => {
   return [cx + Math.cos(a) * r, cz - Math.sin(a) * r] as const;
 };
 
-function livingRoom(m: Materials) {
+function livingRoom(m: Materials, onLoad: () => void) {
   const r = new Room(m);
   WALLS.slice(0, 4).forEach((w) => r.wall(w));
   r.shell(-6, 6, -13, 2, 4.1);
@@ -66,6 +66,8 @@ function livingRoom(m: Materials) {
   r.cove("z", -6, -6.95, 1.8, 0.04, 1, true, 1.3);
   r.cove("z", -6, -12.8, -10, 0.04, 1, true, 1.3);
 
+  r.sign("Dining room", "About us", -5.76, 1.75, -10.95, 1.8, 90, onLoad);
+
   r.spot(-1.5, 3.5, -3.4, 0.2, 0, -7.6, 150, 46);
   r.point(0.6, 3.75, -6.4, 9, 8);
   r.point(-4.4, 2.6, -8.5, 6, 6);
@@ -73,7 +75,7 @@ function livingRoom(m: Materials) {
   return r;
 }
 
-function diningRoom(m: Materials) {
+function diningRoom(m: Materials, onLoad: () => void) {
   const r = new Room(m);
   WALLS.slice(4, 7).forEach((w) => r.wall(w));
   r.shell(-18, -6.15, -13, -3, 3.4);
@@ -117,11 +119,13 @@ function diningRoom(m: Materials) {
 
   // Window-side lounge corner and greenery
   r.armchair(-16.6, -10.9, 235);
-  r.pottedTree(-17, -6.1, 2.7, 23);
+  r.pottedTree(-17, -7.4, 2.7, 23);
   r.pottedTree(-7.1, -12.2, 2.5, 31);
   r.flutes("x", -3, -12.7, -6.2, 0, 3.4, -1);
   r.cove("x", -3, -12.7, -6.2, 3.36, -1, false, 1.7);
   r.cove("z", -18, -5.5, -3.2, 3.36, 1, false, 1.4);
+
+  r.sign("Kitchen", "Services", -17.76, 1.75, -4.35, 2, 90, onLoad);
 
   r.spot(tx, 3.3, tz + 0.3, tx, 0, tz, 46, 66);
   r.point(tx + 0.3, 2.12, tz, 4, 8);
@@ -130,7 +134,7 @@ function diningRoom(m: Materials) {
   return r;
 }
 
-function kitchen(m: Materials) {
+function kitchen(m: Materials, onLoad: () => void) {
   const r = new Room(m);
   WALLS.slice(7, 10).forEach((w) => r.wall(w));
   r.shell(-18, -8, -2.85, 7, 3.4);
@@ -193,6 +197,8 @@ function kitchen(m: Materials) {
   r.cove("z", -18, 3.1, 6, 0.04, 1, true);
   r.cove("z", -18, -2.8, 0.5, 0.04, 1, true);
 
+  r.sign("Gallery", "Selected projects", -17.76, 1.75, 4.5, 2.3, 90, onLoad);
+
   r.spot(ix, 3.35, iz - 1.6, ix, 0.4, iz + 0.6, 42, 64);
   r.point(ix, 1.75, iz, 2.2, 6);
   r.point(-13, 2.7, 4.6, 4, 6);
@@ -230,6 +236,7 @@ function gallery(m: Materials, photos: string[], onLoad: () => void) {
   r.cove("x", -0.9, -35.8, -18.2, 0.03, 1, true, 0.7);
   r.cove("x", 4.5, -35.8, -18.2, 0.03, -1, true, 0.7);
   r.box(17.4, 0.015, 0.05, m.glow, -27.1, 3.39, 1.8);
+  r.sign("Studio", "How we work", -35.83, 1.75, 3.78, 1.1, 90, onLoad);
   r.spot(-24, 3.3, 1.8, -25, 0, 1.8, 26, 65);
   r.spot(-31, 3.3, 1.8, -32, 0, 1.8, 26, 65);
   return r;
@@ -319,9 +326,9 @@ export interface BuiltRoom {
 
 export function buildRooms(m: Materials, photos: string[], onLoad: () => void): BuiltRoom[] {
   return [
-    { room: livingRoom(m), from: 0, to: 1.7 },
-    { room: diningRoom(m), from: 0, to: 2.4 },
-    { room: kitchen(m), from: 0.5, to: 3.05 },
+    { room: livingRoom(m, onLoad), from: 0, to: 1.7 },
+    { room: diningRoom(m, onLoad), from: 0, to: 2.4 },
+    { room: kitchen(m, onLoad), from: 0.5, to: 3.05 },
     { room: gallery(m, photos, onLoad), from: 1.55, to: 4.15 },
     { room: archRoom(m), from: 2.7, to: 5.5 },
     { room: terrace(m), from: 2.7, to: 5.5 },

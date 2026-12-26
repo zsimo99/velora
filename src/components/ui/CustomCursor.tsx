@@ -89,7 +89,7 @@ export function CustomCursor() {
         }`}
       >
         {label ? (
-          <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-sand">
+          <span className="text-[15px] font-medium text-sand">
             {label}
           </span>
         ) : null}

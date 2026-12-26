@@ -10,6 +10,7 @@
   --sand: #e6d8c5;
   --ivory: #f4efe8;
   --muted: #9c9184;
+  --flame: #f3a45c;
   --border-subtle: rgba(212, 184, 149, 0.14);
   --border-strong: rgba(212, 184, 149, 0.34);
   --glass-bg: rgba(18, 15, 13, 0.62);
@@ -24,7 +25,7 @@
   --color-sand: var(--sand);
   --color-ivory: var(--ivory);
   --color-muted: var(--muted);
-  --font-serif: var(--font-serif), Georgia, "Times New Roman", serif;
+  --color-flame: var(--flame);
   --font-sans: var(--font-sans), system-ui, -apple-system, sans-serif;
 }
 
@@ -39,7 +40,6 @@ body {
   background-color: var(--obsidian);
   color: var(--ivory);
   font-family: var(--font-sans);
-  font-feature-settings: "ss01" on, "cv01" on;
 }
 
 /* Accessible Visually Hidden Utility (opt-out on focus for skip links) */
@@ -235,73 +235,294 @@ dialog.velora-dialog[open]::backdrop {
   }
 }
 
-/* 3D house: keeps text readable over the rooms without hiding them */
+/* ---------- The house: type, layout and drawing layer ---------- */
+.page-x {
+  padding-inline: clamp(1.25rem, 3.9vw, 4.5rem);
+}
+
+.page-header {
+  background: linear-gradient(180deg, rgba(8, 7, 6, 0.62), transparent);
+}
+
+.display-xl,
+.display-l,
+.display-s {
+  font-weight: 300;
+  color: var(--ivory);
+  text-wrap: balance;
+}
+
+.display-xl {
+  font-size: clamp(3.5rem, min(9.4vw, 17.5svh), 11rem);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  text-shadow: 0 2px 60px rgba(8, 7, 6, 0.55);
+}
+
+.display-l {
+  font-size: clamp(2.7rem, min(6.2vw, 11.5svh), 7rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-shadow: 0 2px 50px rgba(8, 7, 6, 0.6);
+}
+
+.display-s {
+  font-size: clamp(1.45rem, 2.2vw, 2.3rem);
+  line-height: 1.1;
+}
+
+.lede {
+  font-size: clamp(1.125rem, 1.45vw, 1.5rem);
+  line-height: 1.42;
+  color: var(--ivory);
+  text-wrap: pretty;
+}
+
+.body {
+  font-size: clamp(1.0625rem, 1.08vw, 1.4rem);
+  line-height: 1.5;
+  color: var(--sand);
+  text-wrap: pretty;
+}
+
+/* Text sits along the floor, so the shade rises from below */
 .house-vignette {
   background:
-    linear-gradient(90deg, rgba(8, 7, 6, 0.72) 0%, rgba(8, 7, 6, 0.32) 34%, transparent 58%),
-    linear-gradient(0deg, rgba(8, 7, 6, 0.66) 0%, transparent 34%),
-    linear-gradient(180deg, rgba(8, 7, 6, 0.5) 0%, transparent 20%);
+    linear-gradient(0deg, rgba(8, 7, 6, 0.9) 0%, rgba(8, 7, 6, 0.6) 24%, transparent 54%),
+    linear-gradient(100deg, rgba(8, 7, 6, 0.5) 0%, transparent 46%);
 }
 
-@media (max-width: 639px) {
-  .house-vignette {
-    background:
-      linear-gradient(0deg, rgba(8, 7, 6, 0.88) 0%, rgba(8, 7, 6, 0.66) 38%, transparent 66%),
-      linear-gradient(180deg, rgba(8, 7, 6, 0.5) 0%, transparent 20%);
-  }
+.floor-plan {
+  top: 6.4rem;
+  right: clamp(1.25rem, 3.9vw, 4.5rem);
+  width: clamp(12rem, 18vw, 19rem);
+  padding: 0.9rem 1rem 0.8rem;
+  color: var(--ivory);
+  background: rgba(14, 12, 10, 0.7);
+  border-radius: 0.6rem;
 }
 
-.text-shadow-house {
-  text-shadow: 0 1px 32px rgba(8, 7, 6, 0.75);
+.plan-room rect {
+  fill: rgba(8, 7, 6, 0.42);
+  transition: fill 400ms;
 }
 
-.glass-card {
-  background: linear-gradient(165deg, rgba(74, 63, 54, 0.5) 0%, rgba(20, 17, 15, 0.72) 100%);
-  border: 1px solid rgba(230, 216, 197, 0.26);
+.plan-room:hover rect {
+  fill: rgba(244, 239, 232, 0.3);
+}
+
+.plan-room[aria-current] rect {
+  fill: rgba(244, 239, 232, 0.2);
+}
+
+.plan-room:focus-visible {
+  outline: none;
+}
+
+.plan-room:focus-visible rect {
+  stroke: var(--champagne);
+  stroke-width: 1;
+}
+
+/* A leader line from the object up to its note, as on a working drawing */
+.room-note::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ivory);
+}
+
+.room-note::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 84px;
+  background: rgba(244, 239, 232, 0.75);
+}
+
+.room-note p {
+  position: absolute;
+  left: 0;
+  bottom: 60px;
+  width: max-content;
+  max-width: 15rem;
+  padding-left: 0.85rem;
+  text-shadow: 0 0 16px rgba(8, 7, 6, 0.95), 0 0 4px rgba(8, 7, 6, 0.7);
+}
+
+/* Two texts in one place: the next replaces the last as you scroll */
+.beats {
+  display: grid;
+  align-items: end;
+}
+
+.beat {
+  grid-area: 1 / 1;
+  opacity: 0;
+}
+
+.beat.is-on {
+  opacity: 1;
+}
+
+/* The service you are reading opens; the other two wait at its side */
+.service-panel {
+  min-width: 0;
+  color: var(--ivory);
+  background: linear-gradient(165deg, rgba(74, 63, 54, 0.42), rgba(20, 17, 15, 0.7));
+  border: 1px solid rgba(230, 216, 197, 0.2);
+  border-radius: 1rem;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  transition: border-color 300ms, background-color 300ms;
 }
 
-.glass-card:hover {
-  border-color: rgba(230, 216, 197, 0.6);
-  background-color: rgba(212, 184, 149, 0.12);
+.service-panel.is-on {
+  background: linear-gradient(165deg, rgba(120, 102, 86, 0.55), rgba(38, 31, 26, 0.78));
+  border-color: rgba(230, 216, 197, 0.55);
 }
 
-.step-body {
+.service-body {
   display: grid;
   grid-template-rows: 0fr;
 }
 
-.step-body.is-open {
+.service-panel.is-on .service-body {
   grid-template-rows: 1fr;
-  padding-bottom: 0.75rem;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .service-card {
-    opacity: 0;
-    transform: translateY(36px);
-    transition: opacity 700ms ease-out, transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+.step-tab {
+  min-height: 2.75rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid rgba(230, 216, 197, 0.32);
+  text-align: left;
+  color: var(--sand);
+  cursor: pointer;
+}
+
+.step-tab:hover {
+  color: var(--ivory);
+}
+
+.step-tab.is-on {
+  color: var(--ivory);
+  box-shadow: inset 0 2px 0 var(--ivory);
+}
+
+.phase {
+  position: relative;
+  color: var(--ivory);
+}
+
+.phase h3 {
+  opacity: 0.72;
+}
+
+.phase.is-on h3 {
+  opacity: 1;
+}
+
+.phase-copy {
+  display: none;
+}
+
+.phase.is-on .phase-copy {
+  display: block;
+}
+
+@media (min-width: 640px) {
+  .service-panel {
+    flex: 1 1 0;
   }
 
-  .service-card.is-shown {
-    opacity: 1;
+  .service-panel.is-on {
+    flex-grow: 1.9;
+  }
+
+  /* One line across all four phases, filling as the work moves on */
+  .phase::before,
+  .phase::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: -1.5rem;
+    height: 1px;
+    background: rgba(230, 216, 197, 0.32);
+  }
+
+  .phase:last-child::before,
+  .phase:last-child::after {
+    right: 0;
+  }
+
+  .phase::after {
+    height: 2px;
+    background: var(--ivory);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .phase.is-on::after,
+  .phase.is-past::after {
     transform: none;
   }
 
-  .step-body {
-    transition: grid-template-rows 500ms cubic-bezier(0.22, 1, 0.36, 1), padding 500ms;
+  .phase-copy {
+    display: block;
+    visibility: hidden;
+    padding-top: 0.75rem;
+  }
+
+  .phase.is-on .phase-copy {
+    visibility: visible;
+  }
+}
+
+@media (max-width: 639px) {
+  .house-vignette {
+    background: linear-gradient(0deg, rgba(8, 7, 6, 0.93) 0%, rgba(8, 7, 6, 0.74) 42%, transparent 70%);
+  }
+
+  .floor-plan {
+    top: 5.2rem;
+    width: 9.5rem;
+  }
+
+  .floor-plan p {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .beat {
+    transition: opacity 450ms ease-out;
+  }
+
+  .service-panel {
+    transition: flex-grow 700ms cubic-bezier(0.22, 1, 0.36, 1), border-color 500ms;
+  }
+
+  .service-body {
+    transition: grid-template-rows 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .phase::after {
+    transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .step-in {
-    animation: stepIn 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: stepIn 500ms ease-out both;
   }
 }
 
 @keyframes stepIn {
   from {
     opacity: 0;
-    transform: translateY(18px);
   }
 }

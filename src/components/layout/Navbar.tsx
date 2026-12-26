@@ -15,23 +15,7 @@ interface NavbarProps {
 const PRIMARY_LINKS = NAV_SECTIONS.filter((item) => item.id !== "contact");
 
 export function Navbar({ activeSection, onOpenContact }: NavbarProps) {
-  const [scrolled, setScrolled] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 48);
-      const docHeight =
-        document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(docHeight > 0 ? Math.min(1, y / docHeight) : 0);
-    };
-
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -56,14 +40,8 @@ export function Navbar({ activeSection, onOpenContact }: NavbarProps) {
 
   return (
     <>
-      <header
-        className={`fixed top-0 inset-x-0 z-50 transition-[background-color,border-color,padding,backdrop-filter] duration-500 ${
-          scrolled
-            ? "bg-obsidian/75 border-b border-champagne/12 backdrop-blur-xl py-3.5"
-            : "bg-transparent border-b border-transparent py-6"
-        }`}
-      >
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-6 sm:px-10 lg:px-14">
+      <header className="page-header fixed inset-x-0 top-0 z-50 py-5 sm:py-6">
+        <div className="page-x flex w-full items-center justify-between">
           {/* Studio Mark */}
           <a
             href="#hero"
@@ -73,7 +51,7 @@ export function Navbar({ activeSection, onOpenContact }: NavbarProps) {
             data-cursor="Home"
           >
             <BrandMark className="h-6 w-6 text-ivory transition-transform duration-500 group-hover:rotate-6 group-hover:text-champagne" />
-            <span className="font-sans text-[15px] font-medium tracking-[0.22em] uppercase">
+            <span className="font-light text-[1.7rem] leading-none">
               Velora
             </span>
           </a>
@@ -88,10 +66,10 @@ export function Navbar({ activeSection, onOpenContact }: NavbarProps) {
                     <a
                       href={`#${item.id}`}
                       onClick={(e) => handleNavClick(e, item.id)}
-                      className={`relative py-2 text-[13px] tracking-[0.14em] uppercase transition-colors duration-300 ${
+                      className={`relative py-2 text-base transition-colors duration-300 ${
                         isActive
                           ? "text-ivory"
-                          : "text-sand/65 hover:text-ivory"
+                          : "text-ivory/75 hover:text-ivory"
                       }`}
                     >
                       {item.label}
@@ -119,10 +97,9 @@ export function Navbar({ activeSection, onOpenContact }: NavbarProps) {
               <MagneticButton
                 onClick={onOpenContact}
                 cursorLabel="Inquire"
-                className="glass-pill rounded-full px-5 py-2.5 text-[13px] font-normal tracking-[0.06em] text-ivory hover:border-champagne/60 hover:bg-champagne/10"
+                className="glass-pill rounded-full min-h-11 px-6 text-base text-ivory hover:border-champagne/60 hover:bg-champagne/10"
               >
-                <span>Get in Touch</span>
-                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <span>Get in touch</span>
               </MagneticButton>
             </div>
 
@@ -143,16 +120,6 @@ export function Navbar({ activeSection, onOpenContact }: NavbarProps) {
           </div>
         </div>
 
-        {/* Hairline Scroll Progress */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 h-[1px] w-full bg-transparent"
-        >
-          <div
-            className="h-full origin-left bg-gradient-to-r from-bronze via-champagne to-sand/90"
-            style={{ transform: `scaleX(${scrollProgress})` }}
-          />
-        </div>
       </header>
 
       {/* Mobile Full-Screen Architectural Menu */}
@@ -180,10 +147,7 @@ export function Navbar({ activeSection, onOpenContact }: NavbarProps) {
                       onClick={(e) => handleNavClick(e, item.id)}
                       className="flex items-baseline gap-4 border-b border-sand/10 pb-4"
                     >
-                      <span className="text-xs tracking-[0.25em] text-champagne/80">
-                        {item.index}
-                      </span>
-                      <span className="font-serif text-4xl font-light text-ivory">
+                      <span className="font-light text-4xl text-ivory">
                         {item.label}
                       </span>
                     </a>
@@ -199,13 +163,13 @@ export function Navbar({ activeSection, onOpenContact }: NavbarProps) {
                   setMobileMenuOpen(false);
                   onOpenContact();
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-full border border-champagne/40 bg-champagne/10 py-3.5 text-sm tracking-[0.12em] uppercase text-ivory"
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-champagne/40 bg-champagne/10 py-3.5 text-lg text-ivory"
               >
-                <span>Begin a Project</span>
+                <span>Start a project</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </button>
-              <p className="text-center text-xs tracking-[0.22em] uppercase text-muted">
-                Zurich · Milan · New York
+              <p className="text-center text-base text-sand/80">
+                Studios in Zurich, Milan and New York
               </p>
             </div>
           </motion.div>

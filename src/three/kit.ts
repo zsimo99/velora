@@ -44,6 +44,8 @@ export class Room {
   readonly group = new THREE.Group();
   readonly lights: LightSpec[] = [];
   readonly flames: THREE.ShaderMaterial[] = [];
+  /** Wall lettering, which fades in as the visitor comes near. */
+  readonly signs: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
 
   constructor(readonly m: Materials) {}
 
@@ -295,6 +297,42 @@ export class Room {
 
   bowl(x: number, y: number, z: number, r: number, material: THREE.Material) {
     this.lathe([[0, 0], [r * 0.45, 0], [r * 0.85, r * 0.3], [r, r * 0.6], [r * 0.95, r * 0.6], [r * 0.8, r * 0.33], [0, r * 0.1]], material, x, y, z);
+  }
+
+  /** Lettering on a wall, set in the site's own font once it has loaded. */
+  sign(title: string, detail: string, x: number, y: number, z: number, width: number, turn: number, onReady: () => void) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = 400;
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    const family = getComputedStyle(document.documentElement).getPropertyValue("--font-sans") || "sans-serif";
+    const large = `300 180px ${family}`;
+    const small = `400 58px ${family}`;
+    const draw = () => {
+      const ctx = canvas.getContext("2d")!;
+      ctx.clearRect(0, 0, 1024, 400);
+      ctx.fillStyle = "#f6ecdf";
+      ctx.font = large;
+      const fit = Math.min(1, 1000 / ctx.measureText(title).width);
+      ctx.save();
+      ctx.scale(fit, fit);
+      ctx.fillText(title, 8, 200 / fit);
+      ctx.restore();
+      ctx.font = small;
+      ctx.fillText(detail, 14, 306);
+      map.needsUpdate = true;
+      onReady();
+    };
+    Promise.all([document.fonts.load(large), document.fonts.load(small)]).then(draw, draw);
+    const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, (width * 400) / 1024), material);
+    mesh.position.set(x, y, z);
+    mesh.rotation.y = rad(turn);
+    mesh.renderOrder = 2;
+    this.group.add(mesh);
+    this.signs.push(mesh);
   }
 
   /** Curved lounge chair; `turn` is the direction it faces, in yaw degrees. */

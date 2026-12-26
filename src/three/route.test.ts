@@ -35,7 +35,7 @@ test("each chapter's text is readable on arrival and gone before the next", () =
 
 test("steps run first to last while the text is held", () => {
   const { height, hold } = CHAPTERS[3];
-  assert.equal(stepAt(3, 2.5, 4), 0);
-  assert.equal(stepAt(3, 3 + (hold / height) * 0.3, 4), 1);
-  assert.equal(stepAt(3, 3.99, 4), 3);
+  assert.equal(stepAt(3, 2.5), 0);
+  assert.equal(stepAt(3, 3 + (hold / height) * 0.3), 1);
+  assert.equal(stepAt(3, 3.99), 3);
 });

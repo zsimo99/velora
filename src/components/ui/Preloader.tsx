@@ -59,9 +59,9 @@ export function Preloader({ ready }: PreloaderProps) {
           aria-hidden="true"
           className="fixed inset-0 z-[150] flex flex-col items-center justify-between bg-obsidian px-8 py-12"
         >
-          <div className="flex w-full max-w-6xl items-center justify-between text-[11px] tracking-[0.28em] uppercase text-muted">
-            <span>VELORA ATELIER</span>
-            <span>ZURICH · MILAN · NEW YORK</span>
+          <div className="flex w-full max-w-6xl items-center justify-between text-[15px] text-sand/80">
+            <span>Velora</span>
+            <span>Zurich, Milan, New York</span>
           </div>
 
           <div className="flex flex-col items-center gap-6">
@@ -72,7 +72,7 @@ export function Preloader({ ready }: PreloaderProps) {
               className="flex items-center gap-3.5 text-ivory"
             >
               <BrandMark className="h-8 w-8 text-champagne" />
-              <span className="font-serif text-3xl tracking-[0.22em] font-light uppercase">
+              <span className="font-light text-3xl">
                 Velora
               </span>
             </motion.div>
@@ -84,15 +84,15 @@ export function Preloader({ ready }: PreloaderProps) {
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              <div className="mt-3 flex items-center justify-between text-[11px] tracking-[0.25em] uppercase text-muted tabular-nums">
-                <span>Spatial Composition</span>
+              <div className="mt-3 flex items-center justify-between text-[15px] text-muted tabular-nums">
+                <span>Opening the house</span>
                 <span>{String(progress).padStart(2, "0")}%</span>
               </div>
             </div>
           </div>
 
-          <p className="text-[11px] tracking-[0.26em] uppercase text-muted/70">
-            Architectural Interior Studio
+          <p className="text-[15px] text-sand/70">
+            Interior Design Studio
           </p>
         </motion.div>
       ) : null}

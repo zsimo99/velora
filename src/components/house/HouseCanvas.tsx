@@ -2,13 +2,14 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { NOTES } from "@/data/house";
 import { PROJECTS } from "@/data/studio";
-import { CHAPTERS, ROUTE_END, chapterOpacity, stepAt } from "@/three/route";
+import { CHAPTERS, ROUTE_END, chapterOpacity, poseAt, stepAt, windowOpacity } from "@/three/route";
 import { createStage, type Stage } from "@/three/stage";
 
 interface HouseCanvasProps {
   onReady: () => void;
-  /** Chapter in view, and the step within it (project or process phase). */
+  /** Chapter in view, and the step within it (a project, a service, a phase). */
   onMove: (chapter: number, step: number) => void;
 }
 
@@ -21,19 +22,14 @@ const STILLS = [
   "/images/process-concept.jpg",
   "/images/contact-sanctuary.jpg",
 ];
-/** Chapters whose text advances through steps while the visitor walks. */
-const STEPS: Record<number, number> = { 3: PROJECTS.length, 4: 4 };
 const MAX_SPEED = 0.95; // chapters per second, so menu jumps still walk through the rooms
-
-const stepOf = (chapter: number, progress: number) =>
-  STEPS[chapter] ? stepAt(chapter, progress, STEPS[chapter]) : 0;
 
 /** Reduced motion: one still per chapter, and one per picture in the gallery. */
 function stillFor(progress: number) {
   const chapter = Math.min(CHAPTERS.length - 1, Math.max(0, Math.floor(progress + 0.12)));
   if (chapter !== 3) return chapter;
-  const { height, hold } = CHAPTERS[3];
-  return 3 + ((stepOf(3, progress) + 0.6) / PROJECTS.length) * (hold / height);
+  const { height, hold, steps } = CHAPTERS[3];
+  return 3 + ((stepAt(3, progress) + 0.6) / steps) * (hold / height);
 }
 
 export default function HouseCanvas({ onReady, onMove }: HouseCanvasProps) {
@@ -46,6 +42,8 @@ export default function HouseCanvas({ onReady, onMove }: HouseCanvasProps) {
     if (!host) return;
     const sections = CHAPTERS.map((c) => document.getElementById(c.id)!);
     const texts = sections.map((s) => s.querySelector<HTMLElement>("[data-chapter-text]")!);
+    const notes = [...document.querySelectorAll<HTMLElement>("[data-note]")];
+    const marker = document.querySelector<SVGGElement>("[data-plan-marker]");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const phone = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
 
@@ -114,7 +112,7 @@ export default function HouseCanvas({ onReady, onMove }: HouseCanvasProps) {
         el.style.pointerEvents = opacity > 0.4 ? "auto" : "none";
       });
       const current = Math.min(CHAPTERS.length - 1, Math.max(0, Math.floor(progress + 0.12)));
-      const step = stepOf(current, progress);
+      const step = stepAt(current, progress);
       const key = `${current}/${step}`;
       if (key !== lastKey) {
         lastKey = key;
@@ -122,6 +120,9 @@ export default function HouseCanvas({ onReady, onMove }: HouseCanvasProps) {
         setChapter(current);
         onMove(current, step);
       }
+
+      const spot = poseAt(reduced.matches ? stillFor(progress) : progress);
+      marker?.setAttribute("transform", `translate(${spot.x} ${spot.z}) rotate(${-spot.yaw})`);
 
       if (!stage) return;
       if (reduced.matches) {
@@ -133,6 +134,13 @@ export default function HouseCanvas({ onReady, onMove }: HouseCanvasProps) {
         stage.render(progress, now / 1000, look.x, look.y);
       }
       dirty = false;
+      notes.forEach((el, i) => {
+        const { from, to, at } = NOTES[i];
+        const opacity = windowOpacity(from, to, progress);
+        const spot = opacity > 0 ? stage!.project(at) : null;
+        el.style.opacity = spot ? opacity.toFixed(3) : "0";
+        if (spot) el.style.transform = `translate(${spot[0].toFixed(1)}px, ${spot[1].toFixed(1)}px)`;
+      });
     };
 
     const start = () => {

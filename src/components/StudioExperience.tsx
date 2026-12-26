@@ -4,9 +4,10 @@ import React, { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import { NAV_SECTIONS, type ProjectItem } from "@/data/studio";
 import { Navbar } from "./layout/Navbar";
-import { SectionRail } from "./layout/SectionRail";
 import { Preloader } from "./ui/Preloader";
+import { FloorPlan } from "./house/FloorPlan";
 import { HouseChapters } from "./house/HouseChapters";
+import { RoomNotes } from "./house/RoomNotes";
 
 const HouseCanvas = dynamic(() => import("./house/HouseCanvas"), { ssr: false });
 
@@ -60,15 +61,16 @@ export function StudioExperience() {
       {/* Minimal Custom Cursor (fine pointers, non-reduced-motion only) */}
       <CustomCursor />
 
-      {/* Editorial Navigation & Right-Edge Chapter Dots */}
+      {/* Navigation, and the live plan of the house */}
       <Navbar
         activeSection={activeSection}
         onOpenContact={() => handleOpenContact()}
       />
-      <SectionRail activeSection={activeSection} />
+      <FloorPlan chapter={place.chapter} />
 
       {/* The 3D house, and the text that floats over each room */}
       <HouseCanvas onReady={handleReady} onMove={handleMove} />
+      <RoomNotes />
       <HouseChapters
         chapter={place.chapter}
         step={place.step}

@@ -128,14 +128,14 @@ export function ContactDialog({
 
         <div className="flex items-start justify-between gap-6 border-b border-sand/12 pb-6">
           <div>
-            <p className="text-[11px] tracking-[0.28em] uppercase text-champagne">
-              Private Consultation
+            <p className="text-[15px] text-champagne">
+              Tell us about your project
             </p>
             <h1
               id={titleId}
-              className="mt-2 font-serif text-3xl sm:text-4xl font-light text-ivory"
+              className="mt-2 font-light text-3xl sm:text-4xl text-ivory"
             >
-              Let&apos;s Design Your Space.
+              Let&apos;s Design Your Space
             </h1>
           </div>
 
@@ -163,10 +163,10 @@ export function ContactDialog({
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-champagne/40 bg-champagne/10 text-champagne">
                 <Check className="h-6 w-6" aria-hidden="true" />
               </div>
-              <h2 className="mt-6 font-serif text-3xl font-light text-ivory">
+              <h2 className="mt-6 font-light text-3xl text-ivory">
                 Inquiry Received
               </h2>
-              <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
+              <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-sand/80">
                 Thank you, {name || "Client"}. Our senior architectural director
                 will review your brief for{" "}
                 <span className="text-sand">{selectedScope}</span> and respond
@@ -175,7 +175,7 @@ export function ContactDialog({
               <button
                 type="button"
                 onClick={handleResetAndClose}
-                className="mt-8 inline-flex items-center gap-2 rounded-full border border-champagne/45 px-7 py-3 text-xs tracking-[0.2em] uppercase text-ivory transition-colors hover:bg-champagne/15 cursor-pointer"
+                className="mt-8 inline-flex items-center gap-2 rounded-full border border-champagne/45 px-7 py-3 text-[15px] text-ivory transition-colors hover:bg-champagne/15 cursor-pointer"
               >
                 Return to Studio
               </button>
@@ -190,8 +190,8 @@ export function ContactDialog({
               className="mt-7 space-y-6"
             >
               <div>
-                <p className="text-[11px] tracking-[0.22em] uppercase text-muted">
-                  Commission Discipline
+                <p className="text-[15px] text-sand/80">
+                  What do you need?
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2.5">
                   {SCOPES.map((scope) => {
@@ -202,7 +202,7 @@ export function ContactDialog({
                         type="button"
                         onClick={() => setSelectedScope(scope)}
                         aria-pressed={active}
-                        className={`rounded-full border px-4 py-2 text-xs tracking-[0.08em] transition-all duration-300 cursor-pointer ${
+                        className={`rounded-full border px-4 py-2 text-[15px] transition-all duration-300 cursor-pointer ${
                           active
                             ? "border-champagne bg-champagne/15 text-ivory"
                             : "border-sand/15 bg-transparent text-sand/70 hover:border-sand/40 hover:text-ivory"
@@ -219,9 +219,9 @@ export function ContactDialog({
                 <div>
                   <label
                     htmlFor={nameId}
-                    className="block text-[11px] tracking-[0.2em] uppercase text-muted"
+                    className="block text-[15px] text-sand/80"
                   >
-                    Full Name
+                    Your name
                   </label>
                   <input
                     id={nameId}
@@ -232,16 +232,16 @@ export function ContactDialog({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Elena Vance"
-                    className="mt-2 w-full border-b border-sand/20 bg-transparent py-2.5 text-sm text-ivory placeholder:text-muted/45 transition-colors focus:border-champagne focus:outline-none"
+                    className="mt-2 w-full border-b border-sand/20 bg-transparent py-2.5 text-base text-ivory placeholder:text-muted/45 transition-colors focus:border-champagne focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={emailId}
-                    className="block text-[11px] tracking-[0.2em] uppercase text-muted"
+                    className="block text-[15px] text-sand/80"
                   >
-                    Email Address
+                    Email
                   </label>
                   <input
                     id={emailId}
@@ -251,7 +251,7 @@ export function ContactDialog({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="elena@domain.com"
-                    className="mt-2 w-full border-b border-sand/20 bg-transparent py-2.5 text-sm text-ivory placeholder:text-muted/45 transition-colors focus:border-champagne focus:outline-none"
+                    className="mt-2 w-full border-b border-sand/20 bg-transparent py-2.5 text-base text-ivory placeholder:text-muted/45 transition-colors focus:border-champagne focus:outline-none"
                   />
                 </div>
               </div>
@@ -259,9 +259,9 @@ export function ContactDialog({
               <div>
                 <label
                   htmlFor={locationId}
-                  className="block text-[11px] tracking-[0.2em] uppercase text-muted"
+                  className="block text-[15px] text-sand/80"
                 >
-                  Property Location &amp; Approximate Area
+                  Where is it, and how big?
                 </label>
                 <input
                   id={locationId}
@@ -269,17 +269,17 @@ export function ContactDialog({
                   autoComplete="address-level2"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Zurich · 450 m² Private Residence"
-                  className="mt-2 w-full border-b border-sand/20 bg-transparent py-2.5 text-sm text-ivory placeholder:text-muted/45 transition-colors focus:border-champagne focus:outline-none"
+                  placeholder="Zurich, 450 m² house"
+                  className="mt-2 w-full border-b border-sand/20 bg-transparent py-2.5 text-base text-ivory placeholder:text-muted/45 transition-colors focus:border-champagne focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor={briefId}
-                  className="block text-[11px] tracking-[0.2em] uppercase text-muted"
+                  className="block text-[15px] text-sand/80"
                 >
-                  Architectural Vision &amp; Timeline
+                  What would you like to change?
                 </label>
                 <textarea
                   id={briefId}
@@ -287,14 +287,14 @@ export function ContactDialog({
                   required
                   value={brief}
                   onChange={(e) => setBrief(e.target.value)}
-                  placeholder="Share the atmosphere, architectural context, and target completion window..."
-                  className="mt-2 w-full resize-none border-b border-sand/20 bg-transparent py-2.5 text-sm text-ivory placeholder:text-muted/45 transition-colors focus:border-champagne focus:outline-none"
+                  placeholder="The rooms, the mood you want, and when you hope to finish"
+                  className="mt-2 w-full resize-none border-b border-sand/20 bg-transparent py-2.5 text-base text-ivory placeholder:text-muted/45 transition-colors focus:border-champagne focus:outline-none"
                 />
               </div>
 
               <div className="flex flex-col-reverse items-start justify-between gap-4 pt-3 sm:flex-row sm:items-center">
-                <p className="text-xs text-muted">
-                  Direct atelier desk:{" "}
+                <p className="text-[15px] text-sand/80">
+                  Or write to{" "}
                   <a
                     href={`mailto:${STUDIO_CONTACT.email}`}
                     className="text-sand underline decoration-champagne/40 underline-offset-4 hover:text-ivory"
@@ -305,9 +305,9 @@ export function ContactDialog({
 
                 <button
                   type="submit"
-                  className="group inline-flex items-center gap-2.5 rounded-full border border-champagne/60 bg-ivory px-7 py-3 text-xs font-medium tracking-[0.16em] uppercase text-obsidian transition-all duration-300 hover:bg-champagne cursor-pointer"
+                  className="group inline-flex items-center gap-2.5 rounded-full border border-champagne/60 bg-ivory px-7 py-3 text-[15px] font-medium text-obsidian transition-all duration-300 hover:bg-champagne cursor-pointer"
                 >
-                  <span>Request Consultation</span>
+                  <span>Send request</span>
                   <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </button>
               </div>
