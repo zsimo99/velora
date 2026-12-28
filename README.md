@@ -1,39 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Velora
 
-## Getting Started
+A 3D website for a fictional interior design studio. Scrolling walks you through a house, room by room, and each room is a section of the site.
 
-First, run the development server:
+**[Live site](https://velora-orcin-zeta.vercel.app/)** · Built with AI assistance (Claude Code)
+
+![Living room at dusk](docs/screenshots/01-living-room.jpg)
+
+| | |
+| --- | --- |
+| ![Dining room](docs/screenshots/02-dining-room.jpg) | ![Kitchen](docs/screenshots/03-kitchen.jpg) |
+| ![Gallery](docs/screenshots/04-gallery.jpg) | ![Studio](docs/screenshots/05-studio.jpg) |
+| ![Terrace](docs/screenshots/06-terrace.jpg) | ![View without the interface](docs/screenshots/09-cinema-view.jpg) |
+
+The light can be switched between dusk, dawn and nocturne:
+
+| Dawn | Nocturne |
+| --- | --- |
+| ![Living room at dawn](docs/screenshots/07-dawn.jpg) | ![Living room at night](docs/screenshots/08-nocturne.jpg) |
+
+On a phone:
+
+<p>
+  <img src="docs/screenshots/mobile-living-room.jpg" alt="Living room on a phone" width="32%">
+  <img src="docs/screenshots/mobile-gallery.jpg" alt="Gallery on a phone" width="32%">
+  <img src="docs/screenshots/mobile-terrace.jpg" alt="Terrace on a phone" width="32%">
+</p>
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Made with Next.js, React, Three.js, Framer Motion and Tailwind CSS.
 
 ## The 3D house
 
