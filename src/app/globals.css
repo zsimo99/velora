@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Phones, upright or sideways: the 3D house leads, so chapters show only the essentials */
+@custom-variant phone {
+  @media (max-width: 639px), (max-height: 500px) {
+    @slot;
+  }
+}
+
 :root {
   color-scheme: dark;
   --obsidian: #090807;
@@ -700,24 +707,55 @@ dialog.velora-dialog[open]::backdrop {
   }
 }
 
-@media (max-width: 639px) {
+@media (max-width: 639px), (max-height: 500px) {
   .house-vignette {
     background: linear-gradient(
       0deg,
-      rgba(7, 6, 5, 0.94) 0%,
-      rgba(7, 6, 5, 0.78) 44%,
-      transparent 74%
+      rgba(7, 6, 5, 0.9) 0%,
+      rgba(7, 6, 5, 0.62) 24%,
+      transparent 48%
     );
+  }
+
+  .display-xl {
+    font-size: 3rem;
+  }
+
+  .display-l {
+    font-size: 2.35rem;
+  }
+
+  .display-s {
+    font-size: 1.3rem;
+  }
+
+  .bare-on-phone {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .floor-plan {
     top: 4.85rem;
-    width: 9.8rem;
-    padding: 0.55rem 0.65rem;
+    width: 7.5rem;
+    padding: 0.45rem 0.55rem;
   }
 
   .floor-plan .plan-meta-desktop {
     display: none;
+  }
+
+  /* One movement at a time: no four-column track */
+  .phase::before,
+  .phase::after {
+    content: none;
+  }
+
+  .phase-copy {
+    padding-top: 0;
   }
 }
 

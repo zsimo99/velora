@@ -47,7 +47,7 @@ function Chapter({ index, children }: { index: number; children: React.ReactNode
     >
       <div
         data-chapter-text
-        className="page-x cinema-fade sticky top-0 flex h-svh w-full flex-col justify-end pt-24 pb-6 sm:justify-between sm:pt-28 sm:pb-10"
+        className="page-x cinema-fade sticky top-0 flex h-svh w-full flex-col justify-end pt-24 pb-6 sm:justify-between sm:pt-28 sm:pb-10 phone:max-w-lg phone:justify-end phone:pt-20 phone:pb-6"
       >
         {children}
       </div>
@@ -76,8 +76,8 @@ export function HouseChapters({
         <div className="max-w-[min(100%,46rem)] sm:max-w-[66%]">
           <p className="eyebrow mb-3 flex items-center gap-3 sm:mb-4">
             <span>01 / Hearth Salon</span>
-            <span aria-hidden="true" className="hidden h-px w-8 bg-champagne/45 sm:inline-block" />
-            <span className="hidden text-sand/70 sm:inline">Zurich · Milan · New York</span>
+            <span aria-hidden="true" className="hidden h-px w-8 bg-champagne/45 sm:inline-block phone:hidden" />
+            <span className="hidden text-sand/70 sm:inline phone:hidden">Zurich · Milan · New York</span>
           </p>
           <h1 className="display-xl">
             Spaces Shaped
@@ -86,9 +86,9 @@ export function HouseChapters({
           </h1>
         </div>
 
-        <div className="mt-6 flex flex-col gap-6 sm:mt-0 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+        <div className="mt-6 flex flex-col gap-6 sm:mt-0 phone:mt-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
           <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-8">
-            <p className="lede max-w-[34ch]">
+            <p className="lede max-w-[34ch] phone:hidden">
               Monolithic stone, smoked walnut, and calibrated twilight — residential
               architecture conceived as a living sanctuary.
             </p>
@@ -102,7 +102,7 @@ export function HouseChapters({
             </MagneticButton>
           </div>
 
-          <div className="flex items-end justify-between gap-8 lg:justify-end lg:gap-10">
+          <div className="flex items-end justify-between gap-8 phone:hidden lg:justify-end lg:gap-10">
             <dl className="flex items-end divide-x divide-champagne/20">
               {HERO_STATS.map((stat, i) => (
                 <div
@@ -138,8 +138,8 @@ export function HouseChapters({
         <div className="max-w-[min(100%,44rem)] sm:max-w-[64%]">
           <p className="eyebrow mb-3 flex items-center gap-3 sm:mb-4">
             <span>02 / Dining Pavilion</span>
-            <span aria-hidden="true" className="hidden h-px w-8 bg-champagne/45 sm:inline-block" />
-            <span className="hidden text-sand/70 sm:inline">Spatial Philosophy</span>
+            <span aria-hidden="true" className="hidden h-px w-8 bg-champagne/45 sm:inline-block phone:hidden" />
+            <span className="hidden text-sand/70 sm:inline phone:hidden">Spatial Philosophy</span>
           </p>
           <h2 className="display-l">
             We Design the
@@ -148,16 +148,16 @@ export function HouseChapters({
           </h2>
         </div>
 
-        <div className="beats mt-6 sm:mt-0">
+        <div className="beats mt-6 sm:mt-0 phone:mt-4">
           {/* Beat 01: Manifesto */}
           <div
             className={`beat ${beat === 0 ? "is-on" : ""}`}
             aria-hidden={beat !== 0}
             inert={beat !== 0}
           >
-            <div className="glass-card flex flex-col items-start justify-between gap-6 rounded-lg p-6 sm:p-8 lg:flex-row lg:items-end lg:gap-12">
+            <div className="glass-card bare-on-phone flex flex-col items-start justify-between gap-6 rounded-lg p-6 sm:p-8 lg:flex-row lg:items-end lg:gap-12">
               <div className="space-y-3">
-                <p className="spec-label text-champagne">
+                <p className="spec-label text-champagne phone:hidden">
                   Manifesto · Beat 01 / 02
                 </p>
                 <p className="lede max-w-[46ch]">
@@ -165,7 +165,7 @@ export function HouseChapters({
                   how honed stone holds warmth, and what unfolds through each doorway.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-5">
+              <div className="flex flex-wrap items-center gap-5 phone:hidden">
                 <span className="hidden font-mono text-[0.65rem] tracking-[0.18em] text-sand/60 uppercase xl:inline">
                   Atelier Velora · Est. 2014
                 </span>
@@ -188,13 +188,13 @@ export function HouseChapters({
             inert={beat !== 1}
           >
             <ul
-              className="grid gap-3 sm:grid-cols-3 sm:gap-4"
+              className="grid gap-3 sm:grid-cols-3 sm:gap-4 phone:grid-cols-3 phone:gap-2"
               role="list"
             >
               {PRINCIPLES.map((p) => (
                 <li
                   key={p.title}
-                  className="glass-card relative overflow-hidden rounded-lg p-3.5 sm:p-6"
+                  className="glass-card relative overflow-hidden rounded-lg p-3.5 sm:p-6 phone:p-3"
                 >
                   <span
                     aria-hidden="true"
@@ -204,12 +204,12 @@ export function HouseChapters({
                     <span className="font-display italic text-2xl leading-none text-gilt">
                       {p.numeral}.
                     </span>
-                    <span className="font-mono text-[0.62rem] tracking-[0.18em] text-sand/65 uppercase">
+                    <span className="font-mono text-[0.62rem] tracking-[0.18em] text-sand/65 uppercase phone:hidden">
                       {p.spec}
                     </span>
                   </div>
-                  <h3 className="display-s mt-3">{p.title}</h3>
-                  <p className="body mt-2 text-sm sm:text-[0.95rem]">{p.text}</p>
+                  <h3 className="display-s mt-3 phone:mt-2">{p.title}</h3>
+                  <p className="body mt-2 text-sm sm:text-[0.95rem] phone:hidden">{p.text}</p>
                 </li>
               ))}
             </ul>
@@ -222,8 +222,8 @@ export function HouseChapters({
         <div className="max-w-[min(100%,44rem)] sm:max-w-[64%]">
           <p className="eyebrow mb-3 flex items-center gap-3 sm:mb-4">
             <span>03 / Monolith Kitchen</span>
-            <span aria-hidden="true" className="hidden h-px w-8 bg-champagne/45 sm:inline-block" />
-            <span className="hidden text-sand/70 sm:inline">Atelier Disciplines</span>
+            <span aria-hidden="true" className="hidden h-px w-8 bg-champagne/45 sm:inline-block phone:hidden" />
+            <span className="hidden text-sand/70 sm:inline phone:hidden">Atelier Disciplines</span>
           </p>
           <h2 className="display-l">
             Bespoke from
@@ -233,7 +233,7 @@ export function HouseChapters({
         </div>
 
         <ul
-          className="mt-6 flex flex-col gap-2.5 sm:mt-0 sm:flex-row sm:items-end sm:gap-3.5"
+          className="mt-6 flex flex-col gap-2.5 phone:mt-4 sm:mt-0 sm:flex-row sm:items-end sm:gap-3.5"
           role="list"
         >
           {SERVICES.map((s, i) => {
@@ -242,7 +242,7 @@ export function HouseChapters({
             return (
               <li
                 key={s.id}
-                className={`service-panel relative overflow-hidden ${on ? "is-on" : ""}`}
+                className={`service-panel relative overflow-hidden ${on ? "is-on" : "phone:hidden"}`}
               >
                 {on ? (
                   <span
@@ -257,7 +257,7 @@ export function HouseChapters({
                     onClick={() => walkTo(2, i)}
                     aria-expanded={on}
                     data-cursor="INSPECT"
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 p-3.5 text-left sm:p-6"
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 p-3.5 text-left sm:p-6 phone:p-3.5"
                   >
                     <div className="flex items-center gap-3.5">
                       <span
@@ -283,11 +283,11 @@ export function HouseChapters({
 
                 <div className="service-body" inert={!on}>
                   <div className="overflow-hidden">
-                    <div className="grid gap-5 px-4 pb-5 sm:px-6 sm:pb-6 xl:grid-cols-[minmax(0,1fr)_9.5rem] xl:items-end">
+                    <div className="grid gap-5 px-4 pb-5 sm:px-6 sm:pb-6 phone:pb-2 xl:grid-cols-[minmax(0,1fr)_9.5rem] xl:items-end">
                       <div>
-                        <p className="body text-sm sm:text-[0.96rem]">{s.tagline}</p>
+                        <p className="body text-sm sm:text-[0.96rem] phone:hidden">{s.tagline}</p>
 
-                        <div className="mt-3.5 flex flex-wrap gap-1.5">
+                        <div className="mt-3.5 flex flex-wrap gap-1.5 phone:hidden">
                           {s.deliverables.map((item) => (
                             <span
                               key={item}
@@ -302,10 +302,10 @@ export function HouseChapters({
                           type="button"
                           onClick={() => onOpenContact(s.title)}
                           data-cursor="INQUIRE"
-                          className="group mt-4 inline-flex cursor-pointer items-center gap-2 font-mono text-xs tracking-[0.18em] text-gilt uppercase transition-colors hover:text-ivory"
+                          className="group mt-4 inline-flex cursor-pointer phone:mt-0 phone:min-h-11 items-center gap-2 font-mono text-xs tracking-[0.18em] text-gilt uppercase transition-colors hover:text-ivory"
                         >
                           <span className="border-b border-gilt/45 pb-0.5 transition-colors group-hover:border-ivory">
-                            Inquire on {s.title}
+                            Inquire<span className="phone:sr-only"> on {s.title}</span>
                           </span>
                           <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
                         </button>
@@ -341,7 +341,7 @@ export function HouseChapters({
         <div className="mt-auto">
           <div
             key={project.id}
-            className="step-in glass-card relative overflow-hidden rounded-lg p-5 sm:p-7"
+            className="step-in glass-card relative overflow-hidden rounded-lg p-5 sm:p-7 phone:p-4"
             aria-live="polite"
           >
             <span
@@ -351,10 +351,13 @@ export function HouseChapters({
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="eyebrow">
-                04 / Private Gallery · Commission {project.index} of 04 ·{" "}
-                <span className="text-sand/75">{project.category}</span>
+                <span className="phone:hidden">04 / Private Gallery · </span>
+                Commission {project.index} of 04
+                <span className="phone:hidden">
+                  {" "}· <span className="text-sand/75">{project.category}</span>
+                </span>
               </p>
-              <span className="hidden font-mono text-[0.65rem] tracking-[0.18em] text-sand/65 uppercase sm:inline">
+              <span className="hidden font-mono text-[0.65rem] tracking-[0.18em] text-sand/65 uppercase sm:inline phone:hidden">
                 {project.coordinates}
               </span>
             </div>
@@ -365,14 +368,14 @@ export function HouseChapters({
             </h3>
 
             <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1.05fr)_auto] lg:items-end lg:gap-10">
-              <div>
+              <div className="phone:hidden">
                 <p className="body max-lg:line-clamp-3">{project.summary}</p>
                 <p className="mt-2.5 hidden font-display italic text-lg text-champagne/90 xl:block">
                   &ldquo;{project.architectNote}&rdquo;
                 </p>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-3 phone:hidden">
                 <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5 border-b border-champagne/15 pb-3">
                   <div>
                     <dt className="spec-label">Location</dt>
@@ -432,7 +435,7 @@ export function HouseChapters({
                   className={`step-tab ${active ? "is-on" : ""}`}
                 >
                   <span className="block font-mono text-[0.62rem] tracking-[0.18em] text-champagne uppercase">
-                    {p.index} · <span className="max-md:hidden">{p.year}</span>
+                    {p.index}<span className="max-md:hidden"> · {p.year}</span>
                   </span>
                   <span className="mt-0.5 block font-display text-lg leading-tight max-lg:sr-only">
                     {p.title}
@@ -449,8 +452,8 @@ export function HouseChapters({
         <div className="max-w-[min(100%,44rem)] sm:max-w-[64%]">
           <p className="eyebrow mb-3 flex items-center gap-3 sm:mb-4">
             <span>05 / Arch Atelier</span>
-            <span aria-hidden="true" className="hidden h-px w-8 bg-champagne/45 sm:inline-block" />
-            <span className="hidden text-sand/70 sm:inline">Commission Methodology</span>
+            <span aria-hidden="true" className="hidden h-px w-8 bg-champagne/45 sm:inline-block phone:hidden" />
+            <span className="hidden text-sand/70 sm:inline phone:hidden">Commission Methodology</span>
           </p>
           <h2 className="display-l">
             Precision in
@@ -459,11 +462,11 @@ export function HouseChapters({
           </h2>
         </div>
 
-        <div className="mt-6 space-y-5 sm:mt-0">
+        <div className="mt-6 space-y-5 sm:mt-0 phone:mt-3">
           {/* Active Movement Editorial Plate & Brief */}
           <div
             key={activePhase.id}
-            className="step-in glass-card hidden overflow-hidden rounded-lg sm:grid sm:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)]"
+            className="step-in glass-card hidden overflow-hidden rounded-lg sm:grid phone:hidden sm:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)]"
           >
             <div className="relative min-h-36 bg-charcoal">
               <Image
@@ -509,7 +512,7 @@ export function HouseChapters({
           </div>
 
           {/* Continuous Four-Movement Timeline Track */}
-          <ol className="grid gap-1 sm:grid-cols-4 sm:gap-5" role="list">
+          <ol className="grid gap-1 sm:grid-cols-4 sm:gap-5 phone:grid-cols-1" role="list">
             {PROCESS_PHASES.map((p, i) => {
               const isCurrent = i === phaseIndex;
               const isPast = i < phaseIndex;
@@ -517,7 +520,7 @@ export function HouseChapters({
                 <li
                   key={p.id}
                   aria-current={isCurrent ? "step" : undefined}
-                  className={`phase ${isCurrent ? "is-on" : ""} ${isPast ? "is-past" : ""}`}
+                  className={`phase ${isCurrent ? "is-on" : "phone:hidden"} ${isPast ? "is-past" : ""}`}
                 >
                   <h3>
                     <button
@@ -533,7 +536,7 @@ export function HouseChapters({
                     </button>
                   </h3>
                   <p className="phase-copy body text-sm sm:hidden">
-                    {p.subtitle}. {p.description}
+                    {p.subtitle}.<span className="phone:hidden"> {p.description}</span>
                   </p>
                 </li>
               );
@@ -547,8 +550,8 @@ export function HouseChapters({
         <div className="max-w-[min(100%,46rem)] sm:max-w-[66%]">
           <p className="eyebrow mb-3 flex items-center gap-3 sm:mb-4">
             <span>06 / Twilight Terrace</span>
-            <span aria-hidden="true" className="hidden h-px w-8 bg-champagne/45 sm:inline-block" />
-            <span className="hidden text-sand/70 sm:inline">{STUDIO_CONTACT.coordinates}</span>
+            <span aria-hidden="true" className="hidden h-px w-8 bg-champagne/45 sm:inline-block phone:hidden" />
+            <span className="hidden text-sand/70 sm:inline phone:hidden">{STUDIO_CONTACT.coordinates}</span>
           </p>
           <h2 className="display-xl">
             Begin Your
@@ -557,7 +560,7 @@ export function HouseChapters({
           </h2>
         </div>
 
-        <div className="mt-6 sm:mt-0">
+        <div className="mt-6 sm:mt-0 phone:mt-5">
           <div className="flex flex-col items-start gap-5 lg:flex-row lg:items-center lg:gap-10">
             <MagneticButton
               onClick={() => onOpenContact()}
@@ -567,7 +570,7 @@ export function HouseChapters({
               <span>Commission a Residence</span>
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </MagneticButton>
-            <div>
+            <div className="phone:hidden">
               <p className="lede max-w-[36ch]">
                 Tell us about your site, and we will walk its light together.
               </p>
@@ -577,9 +580,9 @@ export function HouseChapters({
             </div>
           </div>
 
-          <div aria-hidden="true" className="hairline-x mt-7 sm:mt-10" />
+          <div aria-hidden="true" className="hairline-x mt-7 sm:mt-10 phone:hidden" />
 
-          <footer className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 text-sm text-sand/80 sm:mt-6">
+          <footer className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 text-sm text-sand/80 sm:mt-6 phone:mt-4">
             <div className="space-y-0.5">
               <a
                 href={`mailto:${STUDIO_CONTACT.email}`}
@@ -589,17 +592,17 @@ export function HouseChapters({
               </a>
               <a
                 href={`tel:${STUDIO_CONTACT.phone.replace(/\s+/g, "")}`}
-                className="block font-mono text-xs tracking-[0.14em] text-sand/75 hover:text-ivory"
+                className="block font-mono text-xs tracking-[0.14em] text-sand/75 hover:text-ivory phone:hidden"
               >
                 {STUDIO_CONTACT.phone}
               </a>
             </div>
 
-            <p className="hidden font-mono text-xs tracking-[0.2em] text-sand/70 uppercase md:block">
+            <p className="hidden font-mono text-xs tracking-[0.2em] text-sand/70 uppercase md:block phone:hidden">
               {STUDIO_CONTACT.studios.join(" · ")}
             </p>
 
-            <ul className="flex flex-wrap gap-x-5 font-mono text-xs tracking-[0.16em] uppercase" role="list">
+            <ul className="flex flex-wrap gap-x-5 phone:hidden font-mono text-xs tracking-[0.16em] uppercase" role="list">
               {STUDIO_CONTACT.socials.map((s) => (
                 <li key={s.label}>
                   <a
@@ -618,7 +621,7 @@ export function HouseChapters({
               type="button"
               onClick={() => walkTo(0)}
               data-cursor="TOP"
-              className="inline-flex cursor-pointer items-center gap-2 py-1 font-mono text-xs tracking-[0.18em] text-champagne uppercase transition-colors hover:text-ivory"
+              className="inline-flex cursor-pointer items-center gap-2 py-1 font-mono text-xs tracking-[0.18em] text-champagne uppercase transition-colors hover:text-ivory phone:hidden"
             >
               <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Return to Hearth</span>
